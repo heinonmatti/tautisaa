@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Tietoa – Tautisää</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Mitä Tautisään kuvat kertovat ja mistä tiedot tulevat.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#a3bfd6">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icons/03d.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/albert-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/text.js" defer></script>
+<script src="js/icons.js" defer></script>
+<script src="js/about.js" defer></script>
+</head>
+<body class="about-page">
+
+<a class="skip" href="#main" data-t="skip">Siirry sisältöön</a>
+
+<div class="about-top" data-sky="1">
+  <header class="top">
+    <a class="brand" id="home" href="index.html" data-t="title">Tautisää</a>
+    <span class="ribbon" data-t="draft">Luonnos</span>
+    <nav class="top-links">
+      <a class="top-link" id="back" href="index.html" data-t="back">Takaisin</a>
+      <button class="top-link" id="language" type="button" lang="en">EN</button>
+    </nav>
+  </header>
+</div>
+
+<main class="article" id="main" tabindex="-1">
+
+<article data-only="fi" lang="fi">
+  <h1>Tietoa</h1>
+  <p class="lead">Tautisää kertoo tautitilanteen samaan tapaan kuin sääsivu kertoo sään. Mitä synkempi taivas, sitä enemmän tautia on liikkeellä nyt.</p>
+  <p>Sivu näyttää nykyisen tilanteen, sen suunnan ja viime viikot. Se ei ole ennuste, eikä se kerro, sairastutko juuri sinä.</p>
+
+  <h2>Mitä kuvat tarkoittavat</h2>
+  <p>Taso kertoo, kuinka monella viikolla sadasta tautia on ollut vähemmän kuin nyt.</p>
+  <dl class="sky-list">
+    <div><dt><span class="disc s0"><img src="icons/01d.svg" alt="Aurinko" width="100" height="100"></span></dt><dd><b>Rauhallista</b>alle 50 viikolla sadasta</dd></div>
+    <div><dt><span class="disc s1"><img src="icons/03d.svg" alt="Aurinko ja pilvi" width="100" height="100"></span></dt><dd><b>Vähän</b>50–74 viikolla sadasta (influenssa 50–64)</dd></div>
+    <div><dt><span class="disc s2"><img src="icons/dark/46.svg" alt="Sade" width="100" height="100"></span></dt><dd><b>Kohtalaisesti</b>75–89 viikolla sadasta (influenssa 65–79)</dd></div>
+    <div><dt><span class="disc s3"><img src="icons/dark/10.svg" alt="Rankkasade" width="100" height="100"></span></dt><dd><b>Paljon</b>90–96 viikolla sadasta (influenssa 80–96)</dd></div>
+    <div><dt><span class="disc s4"><img src="icons/dark/11.svg" alt="Ukkonen" width="100" height="100"></span></dt><dd><b>Erittäin paljon</b>97 viikolla sadasta tai useammalla</dd></div>
+    <div><dt><span class="disc sf"><img src="icons/15.svg" alt="Sumu" width="100" height="100"></span></dt><dd><b>Ei mittaustietoa</b>Tuoreita mittauksia ei ole tarpeeksi, jotta tason voisi sanoa. Tautia voi silti olla liikkeellä.</dd></div>
+  </dl>
+  <p>Viisi viivaa kuvan alla kertoo saman: mitä useampi on täynnä, sitä korkeampi taso.</p>
+  <p>Influenssalla on omat rajansa. Ne on valittu niin, että influenssan tasot seuraavat <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL:n omia influenssa-aktiivisuuden tasoja</a> niin tarkasti kuin yhdellä yksinkertaisella säännöllä voi. Silti ne eivät aina ole samat.</p>
+  <p>Taso nousee heti, kun raja tulee vastaan. Se laskee vasta, kun luku on vähintään kaksi viikkoa sadasta rajan alla. Muuten kuva voisi vaihtua edestakaisin viikosta toiseen.</p>
+  <p>Iso kuva sivun alussa on sama kuin pahimman neljästä taudista, ja taudin nimi lukee tason yläpuolella. Jos pahimpia on monta, nuoli on niistä jyrkin.</p>
+
+  <h2>Mitä nuolet tarkoittavat</h2>
+  <p>Nuoli vertaa tilannetta siihen, mikä se oli kaksi viikkoa aiemmin.</p>
+  <ul class="arrow-list" data-arrows="fi">
+    <li data-dir="2">vähintään kaksinkertaistunut</li>
+    <li data-dir="1">kasvanut vähintään neljänneksen</li>
+    <li data-dir="0">ennallaan</li>
+    <li data-dir="-1">vähentynyt vähintään viidenneksen</li>
+    <li data-dir="-2">vähintään puolittunut</li>
+  </ul>
+  <p>Kun tapauksia on vähän, nuoli kääntyy vasta, kun muutos on suurempi kuin mitä sattuma selittäisi.</p>
+
+  <h2>20 ihmistä</h2>
+  <p>Kuvio on arvio siitä, kuinka moni 20 ihmisestä sairastaa nyt jotakin hengitystieinfektiota. Laskelma lähtee siitä, että ihmisellä on 2–4 infektiota vuodessa ja että yksi infektio kestää 7–10 päivää. Lukua nostetaan tai lasketaan sen mukaan, onko terveysasemilla nyt enemmän vai vähemmän hengitystieinfektiokäyntejä kuin viime vuoden aikana keskimäärin. Kuvio jää pois, jos terveysasemilta ei ole tuoreita tietoja.</p>
+
+  <h2>Mihin nykyistä tilannetta verrataan</h2>
+  <p>”Nyt” tarkoittaa kahden viimeisimmän viikon keskiarvoa. Koronassa se on kahden viimeisimmän jätevesinäytteen keskiarvo. Sitä verrataan koko maan aiempiin viikkoihin:</p>
+  <ul>
+    <li>influenssa, RSV, norovirus ja hinkuyskä: viikot vuodesta 2018, ilman koronarajoitusten aikaa maaliskuusta 2020 elokuuhun 2022</li>
+    <li>borrelioosi, puutiaisaivotulehdus ja myyräkuume: viikot vuodesta 2018</li>
+    <li>flunssa: viikot vuodesta 2023</li>
+    <li>korona: jätevesinäytteet joulukuun 2024 lopusta alkaen, jolloin nykyinen mittaustapa otettiin käyttöön. Vertailuaika on lyhyt. Siksi ukkonen näkyy vain, kun koronaa on enemmän kuin kertaakaan sinä aikana.</li>
+  </ul>
+  <p>Viikko tulee mukaan aikaisintaan kolme päivää sen päättymisen jälkeen, koska tuloksia saapuu viiveellä. Jos uusin mittaus on yli neljä viikkoa vanha (jätevedessä yli viisi), tilalla näkyy sumu.</p>
+  <p>Terveysasemilla käydään jouluna vähemmän, vaikka tautia olisi yhtä paljon. Siksi viikkoja 52, 53 ja 1 ei käytetä flunssan tasoon. Viikon 51 taso pysyy, kunnes viikon 2 tiedot ovat tulleet.</p>
+
+  <h2>Alueet</h2>
+  <ul>
+    <li>Kartalla on 21 hyvinvointialuetta, Helsinki ja Ahvenanmaa.</li>
+    <li>Joillakin alueilla testataan enemmän kuin toisilla. Siksi alueen luku suhteutetaan siihen, kuinka paljon alueella yleensä löydetään tautia. Muuten paljon testaava alue näyttäisi aina myrskyiseltä.</li>
+    <li>Suhteutettua lukua verrataan koko maan aiempiin viikkoihin. Alueen omien viikkojen kaavio voi siksi antaa eri kuvan kuin taso.</li>
+    <li>Jos alueella on kahden viikon aikana alle kolme tapausta, taso on korkeintaan <em>vähän</em>. Jos tapauksia on alle kymmenen, taso on korkeintaan <em>kohtalaisesti</em>. Jos alueella todetaan taudista vain yksittäisiä tapauksia, kaaviossa on koko maan tieto.</li>
+    <li>Kartta avautuu siihen taudeista influenssa, RSV ja flunssa, jonka taso on koko maassa korkein.</li>
+    <li>Koronaa mitataan jätevedestä vain kahdeksassa kaupungissa. Muilla alueilla ja alueilla, joiden mittaukset ovat katkenneet, näkyy koko maan tieto. Sen merkkinä on pieni Suomen kuva. Koronan kartalla on kuva vain alueilla, joilla mitataan.</li>
+    <li>Koko maan tieto lasketaan alueen isoon kuvaan yhtä tasoa lievempänä, koska se kertoo maasta eikä alueesta. Siksi koronan kuva voi olla isoa kuvaa synkempi.</li>
+    <li>Kartan <em>Kaikki</em>-näkymässä katkoviiva kuvan ympärillä tarkoittaa, että alueen pahin taso tulee koko maan tiedosta eikä alueen omista mittauksista.</li>
+  </ul>
+
+  <h2>Kauden taudit ja pikatestit</h2>
+  <p>Kauden taudit näkyvät sivulla vain silloin, kun niitä on koko maassa tavallista enemmän. Borrelioosi ja puutiaisaivotulehdus näkyvät vain viikoilla 17–45, jolloin puutiaisia on liikkeellä.</p>
+  <p>Pikatestien palkki kertoo, miten MariPOC-pikatestien löydökset jakautuivat eri viruksiin viimeisimmällä viikolla koko maassa. Se ei kerro, kuinka paljon tautia on.</p>
+
+  <h2>Mitä luvut eivät kerro</h2>
+  <p>Luvut ovat todettuja tapauksia, terveysasemakäyntejä ja jätevesinäytteitä. Ne eivät ole kaikki sairastuneet.</p>
+
+  <h2>Lähteet</h2>
+  <ul>
+    <li>Influenssa, RSV ja kauden taudit: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/ttr/casesweek/fact_ttr_casesweek">tartuntatautirekisteri</a> (CC BY 4.0)</li>
+    <li>Flunssa ja 20 ihmisen arvio: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">Avohilmon pikaraportit</a> (CC BY 4.0). Flunssa tarkoittaa käyntejä julkisissa terveyskeskuksissa, kun syy on ylähengitystieinfektio (ICD-10 J00–J06, ICPC-2 R74). Mukaan ei oteta yksityisiä ketjuja eikä terveyskeskuksia, joiden raportointi on selvästi muuttunut.</li>
+    <li>Korona: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/jatevesiseuranta_viikkoraportti.html">hengitystievirusten jätevesiseuranta</a> (CC BY 4.0), <a href="https://github.com/turvanen/jatevedet">taulukkokopion</a> kautta</li>
+    <li>Pikatestit: ArcDia International, <a href="https://www.arcdia.com/maricloud">mariCloud</a>. Osuudet on luettu kuvasta, jossa ei ole lukuja.</li>
+    <li>Kartan rajat: Tilastokeskus, hyvinvointialueet 2026 (CC BY 4.0)</li>
+    <li>Sääsymbolit: Yr weather symbols © 2015 by Yr/NRK, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://github.com/nrkno/yr-weather-symbols">alkuperäiset tiedostot</a>. Symboleja ei ole muutettu.</li>
+    <li>Kirjasin: Albert Sans, SIL Open Font License 1.1</li>
+  </ul>
+
+  <h2>Yksityisyys</h2>
+  <p>Sivu ei käytä evästeitä eikä seuraa kävijöitä. Valitsemasi alue ja kieli tallentuvat vain omalle laitteellesi.</p>
+</article>
+
+<article data-only="en" lang="en">
+  <h1>About</h1>
+  <p class="lead">Disease Weather shows the disease situation the way a weather page shows the weather. The darker the sky, the more disease is going around now.</p>
+  <p>The page shows the situation now, its direction and the past weeks. It is not a forecast, and it does not tell whether you yourself will fall ill.</p>
+
+  <h2>What the pictures mean</h2>
+  <p>The level tells in how many of 100 weeks there was less disease than now.</p>
+  <dl class="sky-list">
+    <div><dt><span class="disc s0"><img src="icons/01d.svg" alt="Sun" width="100" height="100"></span></dt><dd><b>Calm</b>in fewer than 50 of 100 weeks</dd></div>
+    <div><dt><span class="disc s1"><img src="icons/03d.svg" alt="Sun and cloud" width="100" height="100"></span></dt><dd><b>Low</b>in 50–74 of 100 weeks (flu 50–64)</dd></div>
+    <div><dt><span class="disc s2"><img src="icons/dark/46.svg" alt="Rain" width="100" height="100"></span></dt><dd><b>Moderate</b>in 75–89 of 100 weeks (flu 65–79)</dd></div>
+    <div><dt><span class="disc s3"><img src="icons/dark/10.svg" alt="Heavy rain" width="100" height="100"></span></dt><dd><b>High</b>in 90–96 of 100 weeks (flu 80–96)</dd></div>
+    <div><dt><span class="disc s4"><img src="icons/dark/11.svg" alt="Thunderstorm" width="100" height="100"></span></dt><dd><b>Very high</b>in 97 of 100 weeks or more</dd></div>
+    <div><dt><span class="disc sf"><img src="icons/15.svg" alt="Fog" width="100" height="100"></span></dt><dd><b>Not measured</b>There are not enough recent measurements to give a level. The disease may still be going around.</dd></div>
+  </dl>
+  <p>The five short bars below a picture say the same: the more of them are filled, the higher the level.</p>
+  <p>Flu has steps of its own. They were chosen so that flu’s levels follow <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL’s own levels of flu activity</a> (a map in Finnish) as closely as one simple rule can. The two are not always the same.</p>
+  <p>A level rises as soon as its step is reached. It falls only when the figure is at least two weeks in 100 below that step. Otherwise the picture could change back and forth from week to week.</p>
+  <p>The big picture at the top is the same as that of the worst of the four diseases, and the name of that disease stands above the level. If several share the worst level, the arrow is the steepest of theirs.</p>
+
+  <h2>What the arrows mean</h2>
+  <p>The arrow compares the situation with what it was two weeks earlier.</p>
+  <ul class="arrow-list" data-arrows="en">
+    <li data-dir="2">at least doubled</li>
+    <li data-dir="1">up by a quarter or more</li>
+    <li data-dir="0">steady</li>
+    <li data-dir="-1">down by a fifth or more</li>
+    <li data-dir="-2">at least halved</li>
+  </ul>
+  <p>When there are few cases, the arrow turns only when the change is larger than chance would explain.</p>
+
+  <h2>The 20 people</h2>
+  <p>The row is an estimate of how many of 20 people have some respiratory infection now. It starts from 2–4 infections a year for each person and 7–10 days for each infection. The figure is then raised or lowered according to whether health centres now have more or fewer visits for respiratory infections than they had on average over the past year. The row is left out when there are no recent figures from health centres.</p>
+
+  <h2>What the present is compared with</h2>
+  <p>“Now” means the average of the two latest weeks. For covid it is the average of the two latest wastewater samples. It is compared with earlier weeks in the whole country:</p>
+  <ul>
+    <li>flu, RSV, norovirus and whooping cough: weeks since 2018, without the time of the covid restrictions from March 2020 to August 2022</li>
+    <li>Lyme disease, tick-borne encephalitis and mole fever: weeks since 2018</li>
+    <li>colds: weeks since 2023</li>
+    <li>covid: wastewater samples since the end of December 2024, when the present way of measuring began. That is a short time. The thunderstorm therefore appears only when there is more covid than ever before in that time.</li>
+  </ul>
+  <p>A week is counted three days after it ends at the earliest, because results arrive with a delay. If the latest measurement is more than four weeks old (five for wastewater), fog takes its place.</p>
+  <p>People visit health centres less at Christmas, even when there is just as much illness. Weeks 52, 53 and 1 are therefore not used for the level of colds. The level of week 51 stands until the figures of week 2 have arrived.</p>
+
+  <h2>Areas</h2>
+  <ul>
+    <li>The map has the 21 wellbeing services counties, Helsinki and Åland.</li>
+    <li>Some areas test more than others. The figure of an area is therefore set against how much disease the area usually finds. Otherwise an area that tests a lot would always look stormy.</li>
+    <li>The adjusted figure is compared with earlier weeks in the whole country. The chart of the area’s own weeks may therefore give a different picture from the level.</li>
+    <li>If an area has fewer than three cases in two weeks, the level is <em>low</em> at most. With fewer than ten cases it is <em>moderate</em> at most. If an area only ever has single cases of a disease, the chart shows the national figure.</li>
+    <li>The map opens on flu, RSV or colds, whichever has the highest level in the whole country.</li>
+    <li>Covid is measured from wastewater in only eight cities. The other areas, and any area whose measurements have stopped, show the national figure, marked with a small outline of Finland. The covid map has a picture only in the areas that are measured.</li>
+    <li>In the big picture of an area a national figure counts one step lower, because it tells about the country and not about the area. The picture for covid can therefore be darker than the big one.</li>
+    <li>In the <em>All</em> view of the map, a dashed line around the picture means that the worst level of the area comes from the national figure and not from the area’s own measurements.</li>
+  </ul>
+
+  <h2>Diseases in season and quick tests</h2>
+  <p>The diseases in season appear only when there is more of them than usual in the whole country. Lyme disease and tick-borne encephalitis appear only in weeks 17–45, when ticks are about.</p>
+  <p>The bar of the quick tests shows how the findings of MariPOC quick tests were divided between viruses in the latest week in the whole country. It does not tell how much disease there is.</p>
+
+  <h2>What the figures do not tell</h2>
+  <p>The figures are confirmed cases, visits to health centres and wastewater samples. They are not everyone who has fallen ill.</p>
+
+  <h2>Sources</h2>
+  <ul>
+    <li>Flu, RSV and the diseases in season: THL, <a href="https://sampo.thl.fi/pivot/prod/en/ttr/casesweek/fact_ttr_casesweek">Infectious Diseases Register</a> (CC BY 4.0)</li>
+    <li>Colds and the estimate of 20 people: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">Avohilmo quick reports</a> (in Finnish, CC BY 4.0). Colds are visits to public health centres for an upper respiratory infection (ICD-10 J00–J06, ICPC-2 R74). Private chains are left out, and so are health centres whose reporting has clearly changed.</li>
+    <li>Covid: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/wastewater_weekly_report.html">wastewater monitoring of respiratory viruses</a> (CC BY 4.0), through a <a href="https://github.com/turvanen/jatevedet">copy of the table</a></li>
+    <li>Quick tests: ArcDia International, <a href="https://www.arcdia.com/maricloud">mariCloud</a>. The shares were read from a picture that has no numbers.</li>
+    <li>Boundaries on the map: Statistics Finland, wellbeing services counties 2026 (CC BY 4.0)</li>
+    <li>Weather symbols: Yr weather symbols © 2015 by Yr/NRK, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://github.com/nrkno/yr-weather-symbols">original files</a>. The symbols have not been changed.</li>
+    <li>Typeface: Albert Sans, SIL Open Font License 1.1</li>
+  </ul>
+
+  <h2>Privacy</h2>
+  <p>The page uses no cookies and does not track visitors. The area and language you choose are kept only on your own device.</p>
+</article>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,154 @@
+[
+ {
+  "id": "fi",
+  "fi": "Koko Suomi",
+  "en": "Finland",
+  "thl": "Kaikki hyvinvointialueet"
+ },
+ {
+  "id": "itauusimaa",
+  "fi": "Itä-Uusimaa",
+  "en": "East Uusimaa",
+  "thl": "Itä-Uudenmaan hyvinvointialue"
+ },
+ {
+  "id": "keskiuusimaa",
+  "fi": "Keski-Uusimaa",
+  "en": "Central Uusimaa",
+  "thl": "Keski-Uudenmaan hyvinvointialue"
+ },
+ {
+  "id": "lansiuusimaa",
+  "fi": "Länsi-Uusimaa",
+  "en": "West Uusimaa",
+  "thl": "Länsi-Uudenmaan hyvinvointialue"
+ },
+ {
+  "id": "vantaakerava",
+  "fi": "Vantaa ja Kerava",
+  "en": "Vantaa and Kerava",
+  "thl": "Vantaan ja Keravan hyvinvointialue"
+ },
+ {
+  "id": "varsinaissuomi",
+  "fi": "Varsinais-Suomi",
+  "en": "Southwest Finland",
+  "thl": "Varsinais-Suomen hyvinvointialue",
+  "plant_city": "Turku"
+ },
+ {
+  "id": "satakunta",
+  "fi": "Satakunta",
+  "en": "Satakunta",
+  "thl": "Satakunnan hyvinvointialue"
+ },
+ {
+  "id": "kantahame",
+  "fi": "Kanta-Häme",
+  "en": "Kanta-Häme",
+  "thl": "Kanta-Hämeen hyvinvointialue"
+ },
+ {
+  "id": "pirkanmaa",
+  "fi": "Pirkanmaa",
+  "en": "Pirkanmaa",
+  "thl": "Pirkanmaan hyvinvointialue",
+  "plant_city": "Tampere"
+ },
+ {
+  "id": "paijathame",
+  "fi": "Päijät-Häme",
+  "en": "Päijät-Häme",
+  "thl": "Päijät-Hämeen hyvinvointialue"
+ },
+ {
+  "id": "kymenlaakso",
+  "fi": "Kymenlaakso",
+  "en": "Kymenlaakso",
+  "thl": "Kymenlaakson hyvinvointialue"
+ },
+ {
+  "id": "etelakarjala",
+  "fi": "Etelä-Karjala",
+  "en": "South Karelia",
+  "thl": "Etelä-Karjalan hyvinvointialue"
+ },
+ {
+  "id": "etelasavo",
+  "fi": "Etelä-Savo",
+  "en": "South Savo",
+  "thl": "Etelä-Savon hyvinvointialue"
+ },
+ {
+  "id": "pohjoissavo",
+  "fi": "Pohjois-Savo",
+  "en": "North Savo",
+  "thl": "Pohjois-Savon hyvinvointialue",
+  "plant_city": "Kuopio"
+ },
+ {
+  "id": "pohjoiskarjala",
+  "fi": "Pohjois-Karjala",
+  "en": "North Karelia",
+  "thl": "Pohjois-Karjalan hyvinvointialue",
+  "plant_city": "Joensuu"
+ },
+ {
+  "id": "keskisuomi",
+  "fi": "Keski-Suomi",
+  "en": "Central Finland",
+  "thl": "Keski-Suomen hyvinvointialue"
+ },
+ {
+  "id": "etelapohjanmaa",
+  "fi": "Etelä-Pohjanmaa",
+  "en": "South Ostrobothnia",
+  "thl": "Etelä-Pohjanmaan hyvinvointialue"
+ },
+ {
+  "id": "pohjanmaa",
+  "fi": "Pohjanmaa",
+  "en": "Ostrobothnia",
+  "thl": "Pohjanmaan hyvinvointialue",
+  "plant_city": "Vaasa"
+ },
+ {
+  "id": "keskipohjanmaa",
+  "fi": "Keski-Pohjanmaa",
+  "en": "Central Ostrobothnia",
+  "thl": "Keski-Pohjanmaan hyvinvointialue"
+ },
+ {
+  "id": "pohjoispohjanmaa",
+  "fi": "Pohjois-Pohjanmaa",
+  "en": "North Ostrobothnia",
+  "thl": "Pohjois-Pohjanmaan hyvinvointialue",
+  "plant_city": "Oulu"
+ },
+ {
+  "id": "kainuu",
+  "fi": "Kainuu",
+  "en": "Kainuu",
+  "thl": "Kainuun hyvinvointialue"
+ },
+ {
+  "id": "lappi",
+  "fi": "Lappi",
+  "en": "Lapland",
+  "thl": "Lapin hyvinvointialue",
+  "plant_city": "Rovaniemi"
+ },
+ {
+  "id": "helsinki",
+  "fi": "Helsinki",
+  "en": "Helsinki",
+  "thl": "Helsingin kaupunki",
+  "plant_city": "Helsinki"
+ },
+ {
+  "id": "ahvenanmaa",
+  "fi": "Ahvenanmaa",
+  "en": "Åland",
+  "thl": "Ahvenanmaa"
+ }
+]

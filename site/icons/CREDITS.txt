@@ -1,0 +1,25 @@
+Weather symbols
+---------------
+
+Yr weather symbols (c) 2015 by Yr/NRK
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+         https://creativecommons.org/licenses/by/4.0/
+Source:  https://github.com/nrkno/yr-weather-symbols
+         https://nrkno.github.io/yr-weather-symbols/
+The material is offered as it is, without warranties; see section 5 of the licence.
+
+The files are unchanged copies.
+
+    01d.svg   sun                          level 0
+    03d.svg   sun and cloud                level 1
+    46.svg    light rain                   level 2
+    10.svg    heavy rain                   level 3
+    11.svg    heavy rain and thunder       level 4
+    15.svg    fog                          not measured
+
+Files in this folder come from symbols/lightmode, files in dark/ from
+symbols/darkmode of the same set. The dark ones have lighter raindrops, so that the
+drops can be seen on a dark background.
+
+All other pictures on the site (people, arrows, ways to protect oneself, animals)
+were drawn for this site and are in js/icons.js.

@@ -1,0 +1,283 @@
+/* The chart of the sheet: this season as a strong line over earlier seasons in pale lines,
+   from week 27 to week 26. One axis. A reading for any week by pointer, finger or arrow keys,
+   and the same numbers as a table. */
+(function () {
+  'use strict';
+  var T = window.Tautisaa = window.Tautisaa || {};
+  var NS = 'http://www.w3.org/2000/svg';
+  var WEEKS = 52;                      /* the axis runs from 0 (week 27) to 52 */
+  var LEFT = 40, RIGHT = 10, TOP = 22, BOTTOM = 24, HEIGHT = 216;
+
+  function draw(parent, tag, attributes, text) {
+    var element = document.createElementNS(NS, tag);
+    Object.keys(attributes).forEach(function (key) { element.setAttribute(key, attributes[key]); });
+    if (text !== undefined) { element.textContent = text; }
+    parent.appendChild(element);
+    return element;
+  }
+
+  /* Where a week falls in its season, counted in weeks from the Monday of week 27. */
+  function place(season, week) {
+    var year = week >= 27 ? season : season + 1;
+    return Math.round((T.monday(year, week) - T.monday(season, 27)) / 6048e5);
+  }
+
+  /* [[week, value], ...] as {position: value}; two samples of one week become their mean. */
+  function byPlace(season, pairs) {
+    var sums = {};
+    pairs.forEach(function (pair) {
+      if (pair[1] === null || pair[1] === undefined) { return; }
+      var at = place(season, pair[0]);
+      sums[at] = sums[at] || [0, 0, pair[0]];
+      sums[at][0] += pair[1];
+      sums[at][1] += 1;
+    });
+    var result = { season: season, points: [] };
+    Object.keys(sums).map(Number).sort(function (a, b) { return a - b; }).forEach(function (at) {
+      result.points.push({ at: at, week: sums[at][2], value: sums[at][0] / sums[at][1] });
+    });
+    return result;
+  }
+
+  function seasonName(year) { return year + '\u2013' + String(year + 1).slice(2); }
+
+  /* Round steps for the axis: 1, 2 or 5 times a power of ten, two to four of them. */
+  function ticks(top) {
+    if (!(top > 0)) { return [0, 1]; }
+    var power = Math.pow(10, Math.floor(Math.log10(top)));
+    var step = [0.2, 0.5, 1, 2, 5].map(function (n) { return n * power; }).filter(function (s) { return top / s <= 4; })[0];
+    var list = [];
+    for (var v = 0; v <= top * 1.0001; v += step) { list.push(+v.toPrecision(6)); }
+    return list;
+  }
+
+  T.chart = function (host, seasons, options) {
+    var lang = options.lang, words = T.words[lang];
+    var lines = Object.keys(seasons).map(Number).sort(function (a, b) { return a - b; })
+      .map(function (year) { return byPlace(year, seasons[year]); })
+      .filter(function (line) { return line.points.length; });
+    if (!lines.length) { return false; }
+    var current = lines[lines.length - 1];
+    var earlier = lines.slice(0, -1);
+    var top = Math.max.apply(null, lines.map(function (line) {
+      return Math.max.apply(null, line.points.map(function (p) { return p.value; }));
+    }));
+    var highest = null;
+    earlier.forEach(function (line) {
+      line.points.forEach(function (p) { if (!highest || p.value > highest.point.value) { highest = { line: line, point: p }; } });
+    });
+    var last = current.points[current.points.length - 1];
+
+    var box = T.make('figure', 'chart');
+    box.appendChild(T.make('figcaption', 'chart-title', options.title));
+    var key = T.make('div', 'chart-key');
+    [['now-line', words.thisSeason], earlier.length ? ['old-line', words.earlier] : null].forEach(function (entry) {
+      if (!entry) { return; }
+      var item = T.make('span');
+      item.appendChild(T.make('i', entry[0]));
+      item.appendChild(document.createTextNode(entry[1]));
+      key.appendChild(item);
+    });
+    box.appendChild(key);
+
+    var plot = T.make('div', 'plot');
+    plot.tabIndex = 0;
+    plot.setAttribute('role', 'img');
+    plot.setAttribute('aria-label', options.title + '. ' + words.thisSeason + ', ' + words.weekShort(last.week) + ': ' +
+      T.number(last.value, lang) + '.' + (highest ? ' ' + words.earlier + ', ' + seasonName(highest.line.season) + ': ' +
+      T.number(highest.point.value, lang) + '.' : ''));
+    box.appendChild(plot);
+    host.appendChild(box);
+
+    var tip = T.make('div', 'tip');
+    tip.hidden = true;
+    var shown = null, scaleX, scaleY, svg, hair, spots;
+
+    function paint() {
+      var width = Math.max(240, Math.round(plot.clientWidth));
+      var steps = ticks(top);
+      var ceiling = Math.max(top, steps[steps.length - 1]);
+      var labels = steps.map(function (v) { return T.number(v, lang, decimals(steps)); });
+      var left = Math.max(LEFT - 12, 10 + 7 * Math.max.apply(null, labels.map(function (l) { return l.length; })));
+      scaleX = function (at) { return left + (width - left - RIGHT) * at / WEEKS; };
+      scaleY = function (v) { return TOP + (HEIGHT - TOP - BOTTOM) * (1 - v / ceiling); };
+
+      plot.textContent = '';
+      svg = draw(plot, 'svg', { viewBox: '0 0 ' + width + ' ' + HEIGHT, width: width, height: HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
+      steps.forEach(function (v, i) {
+        var y = Math.round(scaleY(v)) + 0.5;
+        draw(svg, 'line', { x1: left, x2: width - RIGHT, y1: y, y2: y, 'class': i ? 'grid' : 'base' });
+        draw(svg, 'text', { x: left - 6, y: y + 4, 'text-anchor': 'end', 'class': 'tick' }, labels[i]);
+      });
+
+      /* every second month, or every third where the names would touch */
+      var start = T.monday(current.season, 27);
+      var every = width < 330 ? 3 : 2;
+      for (var m = 0; m < 12; m += every) {
+        var middle = Date.UTC(current.season, 6 + m, 15);
+        var x = scaleX((middle - start) / 6048e5);
+        draw(svg, 'text', { x: x, y: HEIGHT - 6, 'text-anchor': 'middle' }, words.months[(6 + m) % 12]);
+      }
+
+      function trace(line, className) {
+        var d = '', before = null;
+        line.points.forEach(function (p) {
+          d += (before === null || p.at - before > 5 ? 'M' : 'L') + scaleX(p.at).toFixed(1) + ' ' + scaleY(p.value).toFixed(1);
+          before = p.at;
+        });
+        draw(svg, 'path', { d: d, 'class': className });
+      }
+      earlier.forEach(function (line) { if (!highest || line !== highest.line) { trace(line, 'old-season'); } });
+      if (highest) { trace(highest.line, 'old-season top-season'); }
+      hair = draw(svg, 'line', { x1: 0, x2: 0, y1: TOP - 8, y2: HEIGHT - BOTTOM, 'class': 'hair', visibility: 'hidden' });
+      trace(current, 'this-season');
+
+      var name = null;
+      if (highest) {
+        var hx = scaleX(highest.point.at), hy = scaleY(highest.point.value) - 7;
+        var side = hx > width - 40 ? 'end' : hx < left + 40 ? 'start' : 'middle';
+        name = draw(svg, 'text', { x: hx, y: Math.max(11, hy), 'text-anchor': side, 'class': 'name' }, seasonName(highest.line.season));
+      }
+      var ex = scaleX(last.at), ey = scaleY(last.value);
+      var dot = draw(svg, 'circle', { cx: ex, cy: ey, r: 5.5, 'class': 'dot' });
+      /* The figure stands beside the dot, on the side of the weeks gone by. Where this season's own line
+         would run through it, it stands on the other side; without room there, above the dot. */
+      var value = draw(svg, 'text', { x: ex - 11, y: Math.max(14, ey + 1), 'text-anchor': 'end', 'class': 'last' }, T.number(last.value, lang));
+      var figure = value.getBBox();
+      var crossed = current.points.some(function (p, i) {
+        var q = current.points[i + 1];
+        return q && scaleX(q.at) > figure.x - 4 && scaleX(p.at) < figure.x + figure.width + 2 &&
+          scaleY(Math.min(p.value, q.value)) > ey - 13 && scaleY(Math.max(p.value, q.value)) < ey + 5;
+      });
+      if (figure.x < left + 4 || crossed) {
+        if (ex + 11 + figure.width <= width) {
+          value.setAttribute('x', ex + 11);
+          value.setAttribute('text-anchor', 'start');
+        } else {
+          value.setAttribute('x', ex + 6);
+          value.setAttribute('y', Math.max(14, ey - 12));
+        }
+      }
+      /* where the present reaches the old peak, only the present is named */
+      if (name && (touch(name, value) || touch(name, dot))) { name.remove(); }
+      spots = draw(svg, 'g', {});
+      plot.appendChild(tip);
+    }
+
+    function valueAt(line, at) {
+      for (var i = 0; i < line.points.length; i++) { if (line.points[i].at === at) { return line.points[i]; } }
+      return null;
+    }
+
+    function show(at) {
+      at = Math.max(0, Math.min(WEEKS, at));
+      var rows = [current].concat(earlier.slice().reverse()).map(function (line) { return { line: line, point: valueAt(line, at) }; })
+        .filter(function (row) { return row.point; });
+      if (!rows.length) { return hide(); }
+      shown = at;
+      var x = scaleX(at);
+      hair.setAttribute('x1', x);
+      hair.setAttribute('x2', x);
+      hair.setAttribute('visibility', 'visible');
+      spots.textContent = '';
+      if (rows[0].line === current) { draw(spots, 'circle', { cx: x, cy: scaleY(rows[0].point.value), r: 5, 'class': 'dot' }); }
+
+      tip.textContent = '';
+      tip.appendChild(T.make('b', null, words.week(rows[0].point.week)));
+      rows.forEach(function (row) {
+        var line = T.make('div', row.line === current ? 'is-now' : null);
+        line.appendChild(T.make('i'));
+        line.appendChild(T.make('span', null, seasonName(row.line.season)));
+        line.appendChild(T.make('strong', null, T.number(row.point.value, lang)));
+        tip.appendChild(line);
+      });
+      tip.hidden = false;
+      var room = plot.clientWidth, wide = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(room - wide, x > room / 2 ? x - wide - 12 : x + 12)) + 'px';
+      return null;
+    }
+
+    function hide() {
+      shown = null;
+      tip.hidden = true;
+      if (hair) { hair.setAttribute('visibility', 'hidden'); }
+      if (spots) { spots.textContent = ''; }
+      return null;
+    }
+
+    function follow(event) {
+      var box2 = plot.getBoundingClientRect();
+      var from = scaleX(0), to = scaleX(WEEKS);
+      show(Math.round((event.clientX - box2.left - from) / (to - from) * WEEKS));
+    }
+    plot.addEventListener('pointermove', follow);
+    plot.addEventListener('pointerdown', follow);
+    plot.addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') { hide(); } });
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', function (event) {
+      var step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      var from = shown === null ? last.at + (step === 1 ? -1 : 1) : shown;
+      if (step) { show(from + step); } else if (event.key === 'Home') { show(0); } else if (event.key === 'End') { show(last.at); } else if (event.key === 'Escape' && shown !== null) { hide(); } else { return; }
+      event.preventDefault();
+      event.stopPropagation();
+    });
+
+    paint();
+    if (window.ResizeObserver) {
+      var wide = plot.clientWidth;
+      new ResizeObserver(function () {
+        if (plot.clientWidth && plot.clientWidth !== wide) { wide = plot.clientWidth; hide(); paint(); }
+      }).observe(plot);
+    }
+
+    box.appendChild(table(current, earlier, words, lang));
+    return true;
+  };
+
+  function touch(one, other) {
+    var a = one.getBBox(), b = other.getBBox(), gap = 3;
+    return a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height && b.y < a.y + a.height;
+  }
+
+  function decimals(steps) {
+    var step = steps.length > 1 ? steps[1] - steps[0] : 1;
+    return step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  }
+
+  /* The same numbers as a table, built when it is opened. */
+  function table(current, earlier, words, lang) {
+    var details = T.make('details', 'numbers');
+    details.appendChild(T.make('summary', null, words.table));
+    details.addEventListener('toggle', function () {
+      if (!details.open || details.children.length > 1) { return; }
+      var lines = [current].concat(earlier.slice().reverse());
+      var scroll = T.make('div', 'numbers-scroll');
+      scroll.tabIndex = 0;
+      scroll.setAttribute('role', 'region');
+      scroll.setAttribute('aria-label', words.table);
+      var grid = T.make('table');
+      var head = grid.createTHead().insertRow();
+      [words.weekHead].concat(lines.map(function (line) { return seasonName(line.season); })).forEach(function (name, i) {
+        var cell = T.make('th', i === 1 ? 'is-now' : null, name);
+        cell.scope = 'col';
+        head.appendChild(cell);
+      });
+      var body = grid.createTBody();
+      for (var at = 0; at <= WEEKS; at++) {
+        var found = lines.map(function (line) { return line.points.filter(function (p) { return p.at === at; })[0]; });
+        var any = found.filter(Boolean)[0];
+        if (!any) { continue; }
+        var row = body.insertRow();
+        var name = T.make('th', null, String(any.week));
+        name.scope = 'row';
+        row.appendChild(name);
+        found.forEach(function (p, i) {
+          row.appendChild(T.make('td', i === 0 ? 'is-now' : null, p ? T.number(p.value, lang) : '\u2013'));
+        });
+      }
+      scroll.appendChild(grid);
+      details.appendChild(scroll);
+    });
+    return details;
+  }
+}());

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Tautisää</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Tautitilanne Suomessa yhdellä silmäyksellä.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#dfe5ea">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icons/03d.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/albert-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/text.js" defer></script>
+<script src="js/icons.js" defer></script>
+<script src="js/chart.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body class="front" data-sky="wait">
+
+<a class="skip" href="#main" data-t="skip">Siirry sisältöön</a>
+
+<div class="sky" id="sky" aria-hidden="true">
+  <svg class="clouds" viewBox="0 0 1600 560" preserveAspectRatio="xMidYMax slice">
+    <path class="cloud cloud-far" d="M-140 560V330A150 150 0 0 1 90 262A150 150 0 0 1 330 214A150 150 0 0 1 560 300A110 110 0 0 1 720 356A130 130 0 0 1 930 300A160 160 0 0 1 1180 176A150 150 0 0 1 1420 268A190 190 0 0 1 1740 330V560z"/>
+    <path class="cloud cloud-near" d="M-160 560V470A130 130 0 0 1 60 452A120 120 0 0 1 250 402A165 165 0 0 1 520 340A150 150 0 0 1 760 420A120 120 0 0 1 960 474A120 120 0 0 1 1160 440A140 140 0 0 1 1390 392A110 110 0 0 1 1560 452A120 120 0 0 1 1760 480V560z"/>
+  </svg>
+  <svg class="hills" viewBox="0 0 1440 120" preserveAspectRatio="none"><path class="hill-far" d="M0 62c180-46 330-52 520-22s330 44 520 8 290-34 400-8v80H0z"/><path class="hill-near" d="M0 100c220-34 420-36 640-14s380 26 800-18v52H0z"/></svg>
+</div>
+
+<header class="top">
+  <h1 class="brand" data-t="title">Tautisää</h1>
+  <span class="ribbon" data-t="draft">Luonnos</span>
+  <nav class="top-links">
+    <a class="top-link" id="about" href="tietoa.html" data-t="about">Tietoa</a>
+    <button class="top-link" id="language" type="button" lang="en">EN</button>
+  </nav>
+</header>
+
+<div class="placebar" id="placebar">
+  <div class="placebar-in">
+    <label class="place">
+      <span class="vh" data-t="place">Alue</span>
+      <span class="place-name" id="place-name" aria-hidden="true">Koko Suomi</span>
+      <select id="place"></select>
+    </label>
+    <div class="mini" id="mini" aria-hidden="true"></div>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+
+  <section class="now" id="now" aria-labelledby="now-word">
+    <div class="now-picture">
+      <span class="now-icon" id="now-icon"></span>
+      <span class="now-arrow" id="now-arrow"></span>
+    </div>
+    <div class="now-text">
+      <h2 class="now-word" id="now-word">&nbsp;</h2>
+      <div class="scale" id="scale" aria-hidden="true"></div>
+      <div class="people" id="people" aria-hidden="true"></div>
+      <p class="people-text" id="people-text"></p>
+    </div>
+  </section>
+
+  <section class="tiles-part" aria-labelledby="tiles-title">
+    <h2 class="vh" id="tiles-title" data-t="diseases">Taudit nyt</h2>
+    <div class="tiles" id="tiles"></div>
+    <p class="when" id="when"></p>
+    <p class="old" id="old" hidden></p>
+  </section>
+
+  <section class="card weeks" aria-labelledby="weeks-title">
+    <h2 class="card-title" id="weeks-title" data-t="weeks">Viime viikot</h2>
+    <ol class="strip" id="strip"></ol>
+    <div class="strip-months" id="strip-months" aria-hidden="true"></div>
+  </section>
+
+  <section class="card map-card" id="map-card" aria-labelledby="map-title">
+    <h2 class="card-title" id="map-title" data-t="map">Kartta</h2>
+    <fieldset class="layers" id="layers"><legend class="vh" data-t="map">Kartta</legend></fieldset>
+    <div class="map" id="map" role="group" aria-labelledby="map-title"></div>
+    <div class="map-key" id="map-key"></div>
+  </section>
+
+  <section class="card season" id="season" aria-labelledby="season-title" hidden>
+    <h2 class="card-title" id="season-title" data-t="season">Kauden taudit</h2>
+    <div class="season-list" id="season-list"></div>
+  </section>
+
+  <section class="card quick" id="quick" aria-labelledby="quick-title" hidden>
+    <h2 class="card-title" id="quick-title" data-t="quick">Pikatesteissä nyt</h2>
+    <div id="quick-bar"></div>
+  </section>
+
+</main>
+
+<section class="card failed" id="failed" role="alert" hidden></section>
+
+<footer class="foot" id="foot"></footer>
+
+<p class="vh" id="say" aria-live="polite"></p>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+
+<noscript>
+  <p class="card noscript">Tautisää tarvitsee JavaScriptin. / Disease Weather needs JavaScript.</p>
+</noscript>
+</body>
+</html>

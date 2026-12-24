@@ -1,0 +1,228 @@
+{
+ "flu": {
+  "items": [
+   {
+    "icon": "vaccine",
+    "fi": "Rokote",
+    "en": "Vaccine"
+   },
+   {
+    "icon": "mask",
+    "fi": "FFP2-maski",
+    "en": "FFP2 mask"
+   },
+   {
+    "icon": "air",
+    "fi": "Raitis ilma",
+    "en": "Fresh air"
+   },
+   {
+    "icon": "home",
+    "fi": "Kipeänä kotiin",
+    "en": "Stay home ill"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "covid": {
+  "items": [
+   {
+    "icon": "vaccine",
+    "fi": "Rokote",
+    "en": "Vaccine"
+   },
+   {
+    "icon": "mask",
+    "fi": "FFP2-maski",
+    "en": "FFP2 mask"
+   },
+   {
+    "icon": "air",
+    "fi": "Raitis ilma",
+    "en": "Fresh air"
+   },
+   {
+    "icon": "home",
+    "fi": "Kipeänä kotiin",
+    "en": "Stay home ill"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "rsv": {
+  "items": [
+   {
+    "icon": "mask",
+    "fi": "FFP2-maski",
+    "en": "FFP2 mask"
+   },
+   {
+    "icon": "air",
+    "fi": "Raitis ilma",
+    "en": "Fresh air"
+   },
+   {
+    "icon": "wash",
+    "fi": "Käsienpesu",
+    "en": "Wash hands"
+   },
+   {
+    "icon": "home",
+    "fi": "Kipeänä kotiin",
+    "en": "Stay home ill"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "colds": {
+  "items": [
+   {
+    "icon": "mask",
+    "fi": "FFP2-maski",
+    "en": "FFP2 mask"
+   },
+   {
+    "icon": "air",
+    "fi": "Raitis ilma",
+    "en": "Fresh air"
+   },
+   {
+    "icon": "wash",
+    "fi": "Käsienpesu",
+    "en": "Wash hands"
+   },
+   {
+    "icon": "home",
+    "fi": "Kipeänä kotiin",
+    "en": "Stay home ill"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "norovirus": {
+  "items": [
+   {
+    "icon": "wash",
+    "fi": "Käsienpesu",
+    "en": "Wash hands"
+   },
+   {
+    "icon": "home",
+    "fi": "Kipeänä kotiin",
+    "en": "Stay home ill"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "lyme": {
+  "items": [
+   {
+    "icon": "trousers",
+    "fi": "Pitkät housut",
+    "en": "Long trousers"
+   },
+   {
+    "icon": "tickcheck",
+    "fi": "Punkkisyyni",
+    "en": "Check for ticks"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "tbe": {
+  "items": [
+   {
+    "icon": "vaccine",
+    "fi": "Rokote",
+    "en": "Vaccine"
+   },
+   {
+    "icon": "trousers",
+    "fi": "Pitkät housut",
+    "en": "Long trousers"
+   },
+   {
+    "icon": "tickcheck",
+    "fi": "Punkkisyyni",
+    "en": "Check for ticks"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "puumala": {
+  "items": [
+   {
+    "icon": "wetdust",
+    "fi": "Kastele pöly",
+    "en": "Wet the dust"
+   },
+   {
+    "icon": "mask",
+    "fi": "FFP2-maski",
+    "en": "FFP2 mask"
+   },
+   {
+    "icon": "air",
+    "fi": "Raitis ilma",
+    "en": "Fresh air"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ },
+ "pertussis": {
+  "items": [
+   {
+    "icon": "vaccine",
+    "fi": "Rokote",
+    "en": "Vaccine"
+   },
+   {
+    "icon": "test",
+    "fi": "Testi",
+    "en": "Test"
+   },
+   {
+    "icon": "home",
+    "fi": "Kipeänä kotiin",
+    "en": "Stay home ill"
+   }
+  ],
+  "source": {
+   "url": "",
+   "fi": "",
+   "en": ""
+  }
+ }
+}

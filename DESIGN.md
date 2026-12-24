@@ -1,0 +1,104 @@
+# Tautisää – design and data contract
+
+A public page that shows the infectious-disease situation in Finland the way a weather page shows weather. The reader is anyone in Finland, on a phone, with no statistics. The page must be understood by scanning icons, with as little text as possible. No forecast: only the level now, its direction and the past weeks.
+
+## What the reader sees
+
+1. **Place picker** – whole country or one of 23 areas (21 wellbeing services counties, Helsinki, Åland). The choice is remembered on the device.
+2. **Big weather icon** for the place, an arrow, and 20 small human figures showing roughly how many of 20 people have a respiratory infection now (an estimate, shown as a range).
+3. **Four tiles, always:** flu, covid, RSV, colds. Each has an icon, a name and an arrow. Nothing else.
+4. **Past weeks** – a strip of small icons, oldest to newest.
+5. **Map of Finland** with one icon per area and a chooser: all, flu, covid, RSV, colds. An inset enlarges Uusimaa. Tapping an area selects it.
+6. **In season now** – small tiles for norovirus, Lyme disease, tick-borne encephalitis, mole fever and whooping cough, shown only when in season.
+7. **What the quick tests find** – MariPOC's latest week as one bar, split by virus.
+
+A tap on a tile opens a sheet: one sentence in plain words, a chart of this season against earlier ones, the numbers, what helps (three or four icons with one to three words each) and the source. Longer text lives on a separate "About" page. Finnish is the default, with a switch to English.
+
+## Levels
+
+| Level | Icon | Share of reference weeks that were lower | The same for flu |
+|---|---|---|---|
+| 0 | sun | under 50 % | under 50 % |
+| 1 | sun and cloud | 50 – under 75 % | 50 – under 65 % |
+| 2 | rain | 75 – under 90 % | 65 – under 80 % |
+| 3 | heavy rain | 90 – under 97 % | 80 – under 97 % |
+| 4 | thunderstorm | 97 % or more | 97 % or more |
+| null | fog | not measured well enough to say | |
+
+**Flu has cut points of its own**, 50 / 65 / 80 / 97. Checked against THL's own weekly flu-activity maps for the wellbeing services counties, the common cut points gave the same step in 66 % of cases and were nearly always too low; these give 75–82 % in three seasons that were not used to choose them. For flu the steps therefore follow THL's levels as closely as one simple rule can.
+
+**A level goes up at its cut point, but down only when the share is at least 2 points under the cut point it falls through**, so that it does not flicker on the edge from week to week. The levels are worked out forward through the whole series, so the strip of past weeks and the present level agree. The guards and the rule for a short reference have the last word. A week in fog starts the level afresh.
+
+**The value** is the mean of the two latest usable weeks (or wastewater samples), called `x`.
+
+**The reference** is the national series of the same two-week means:
+- flu, RSV, norovirus, whooping cough: 2018 to now, without weeks 12/2020 – 35/2022 (pandemic measures);
+- Lyme, tick-borne encephalitis, mole fever: 2018 to now;
+- colds: 2023 to now (earlier years lack many providers);
+- covid: wastewater samples from 30 December 2024 (the start of the present laboratory method).
+
+**A short reference** (fewer than three full winters – covid, for now) cannot show what the worst 3 % looks like. There level 4 is given only to a record; otherwise the level is at most 3. A winter is full when every month from October to April has a value.
+
+**An area** is compared after correcting for how much it normally finds: `x × (national total ÷ area total)` over the same window, per head of population for cases. Window: 104 weeks for cases, 52 weeks for colds visits, all shared sample dates for wastewater. This keeps an area that tests a lot from looking stormy for that reason alone.
+
+**Guards.** Fewer than 3 cases in the two weeks: the level is at most 1; fewer than 10: at most 2. An area whose 52-week incidence is under a quarter of the national one: fog. Colds with under 5 visits a week in either of the two weeks: fog. Covid in an area with no measured treatment plant: the national level, marked as national. The same goes for a plant that has fallen silent: its latest sample is more than 14 days older than the latest national one.
+
+**Colds visits come from public health centres only.** Private chains are left out: their reporting jumps. A provider is also left out, for its area and for the whole country, while its reporting has clearly changed: its visits in the latest 8 usable weeks against the same weeks a year earlier are under 60 % or over 167 % of the median provider's ratio (providers with at least 20 visits a week in either period; a provider with no visits a year earlier counts as changed). If the providers left out made up over half of the area's visits in the past 52 weeks: fog. The national figure is the sum of the providers kept. The same series feeds the season factor of "ill of 20".
+
+**Holiday weeks.** Health centres close at Christmas, so visits fall while illness does not. Weeks 52, 53 and 1 are not used for visits, neither now nor in the reference; the level of week 51 stands until week 2 is in.
+
+**Too old.** If the latest usable week ended more than 28 days before the build (35 for wastewater samples): fog. For visits the holiday weeks since then are not counted, or week 51 would turn to fog just before week 2 comes in. Seasonal diseases are then not shown.
+
+**Overall level** is the highest of the four tiles, as with weather warnings. A borrowed national value counts one step less there, now and in the past weeks, because it tells of the country and not of the area; the tile itself still shows the national level and its mark. The arrow is the steepest among the tiles that count at the overall level (a rise before a fall). On the map the first view is not "all" but the disease measured area by area (flu, RSV or colds) that is highest in the whole country; "all" is one tap away.
+
+**Usable week.** A week counts from three days after it ends (compared with the source's own update date). If the national figure of the newest week is under half of the week before, results are still arriving: step back one week, at most two steps.
+
+**Direction** compares `x` with the same mean two weeks earlier: ratio 2 or more = `2`, 1,25 or more = `1`, 0,8 or less = `-1`, 0,5 or less = `-2`, otherwise `0`. For counts the change must also exceed 1,64 × √(sum of the two counts).
+
+**Ill of 20** = 20 × (2–4 infections a year × 7–10 days ÷ 365) × season factor. Season factor = `x` of respiratory visits ÷ their mean over the latest 52 weeks, for the area where its visits are usable, otherwise national.
+
+**In season** = the national four-week mean is above 60 % of its reference weeks, or the level is 2 or more. Lyme disease and tick-borne encephalitis are shown only in weeks 17–45, when ticks are active: their laboratory findings trickle in all winter from old infections.
+
+## Sources
+
+- THL, Infectious Diseases Register, weekly cube `ttr/casesweek/fact_ttr_casesweek` (CC BY 4.0).
+- THL, Avohilmo quick reports, `avopika/pikarap04/fact_ahil_pikarap04`: visits for acute respiratory infection by provider and week (CC BY 4.0). Colds = ICD-10 J00–J06 and ICPC-2 R74. All respiratory = those plus R80, J10 and J11.
+- THL, weekly report on respiratory viruses in wastewater (CC BY 4.0), through the CSV mirror `github.com/turvanen/jatevedet`. **The file has a `Virus` column: SARS-CoV-2, Influenssa A and Influenssa B. Never read it without filtering on that column.**
+- ArcDia International, mariCloud: chart of positive MariPOC quick tests in Finland, six weeks, `epi_img_en.png`. It has no numbers on its axis, so only shares and relative heights are read from it.
+- Statistics Finland: boundaries, `tilastointialueet:hyvinvointialue4500k_2026` (CC BY 4.0).
+
+THL's fact queries answer 403 to any bare dimension or `filter=`. Pin every dimension to a member, and use a root member to expand one.
+
+## Data files (written by `pipeline/`, read by `site/`)
+
+`site/data/latest.json`
+
+```json
+{
+  "generated": "2026-12-24T02:40:00+02:00",
+  "updated": {"register": "2026-12-23", "visits": "2026-12-23", "wastewater": "2026-12-14", "maripoc": "2026-12-20"},
+  "places": [{"id": "fi", "fi": "Koko Suomi", "en": "Finland", "pop": 5652881}],
+  "now": {
+    "fi": {
+      "overall": {"level": 4, "worst": ["covid"], "dir": 2, "weeks": [{"week": "2026-W42", "level": 1}]},
+      "ill20": {"low": 0.9, "high": 2.5, "from": "own"},
+      "flu": {"level": 3, "pct": 88, "dir": 2, "from": "own", "basis": "lab", "week": "2026-W51",
+              "cases": 1411, "per100k": 25.0, "record": false, "weeks": [{"week": "2026-W42", "level": 0}]}
+    }
+  },
+  "season": {"show": ["puumala"], "fi": {"puumala": {"level": 1, "pct": 66, "dir": 0}}, "kymenlaakso": {}},
+  "maripoc": {"weeks": [{"from": "2026-12-14", "to": "2026-12-20", "height": 1.0,
+              "share": {"flu_a": 0.65, "flu_b": 0.01, "covid": 0.16, "rsv": 0.04, "other": 0.14}}]}
+}
+```
+
+- Every place has all four of `flu`, `covid`, `rsv`, `colds`. `from` is `own` or `fi` (the national value stands in). `basis` is `lab`, `visits` or `wastewater`. `level` may be `null` (fog); then `dir` is `null` too.
+- `weeks` holds the ten latest usable weeks, oldest first.
+- `overall.worst` names the tiles that count at the overall level. A borrowed one among them shows one step more on its own tile.
+- `cases` and `per100k` are the latest usable single week; for colds they are visits; for covid they are `null` and `rna` holds the wastewater value.
+- `record` is true when the value is higher than every reference week.
+- `ill20` is `null` when the country has no visits, or only ones that are too old.
+
+`site/data/series.json` – for the charts: `{"flu": {"fi": {"2025": [[27, 0.4], [28, 0.2]]}}}`. The key is the year in which the season starts (week 27), each pair is ISO week and value: per 100 000 for cases and visits, RNA value for covid. Only usable weeks. Seasonal diseases too, national and by area where THL publishes them.
+
+Place ids and names: `pipeline/places.json`.
