@@ -8,221 +8,348 @@
    },
    {
     "icon": "mask",
-    "fi": "FFP2-maski",
-    "en": "FFP2 mask"
-   },
-   {
-    "icon": "air",
-    "fi": "Raitis ilma",
-    "en": "Fresh air"
+    "fi": "Maski, jos oireita",
+    "en": "Mask if symptoms"
    },
    {
     "icon": "home",
     "fi": "Kipeänä kotiin",
-    "en": "Stay home ill"
+    "en": "Ill? Stay home"
+   },
+   {
+    "icon": "air",
+    "fi": "Tuuleta",
+    "en": "Air the room"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://www.ttl.fi/teemat/tyoterveys/pandemiat-ja-epidemiat/hengitystieinfektioiden-torjunta-tyopaikoilla",
+     "name": "Työterveyslaitos"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
+     "name": "ECDC (englanniksi)"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
+     "name": "ECDC"
+    }
+   ]
   }
  },
  "covid": {
   "items": [
    {
     "icon": "vaccine",
-    "fi": "Rokote",
-    "en": "Vaccine"
+    "fi": "Rokote riskiryhmille",
+    "en": "Vaccine: risk groups"
    },
    {
     "icon": "mask",
-    "fi": "FFP2-maski",
-    "en": "FFP2 mask"
-   },
-   {
-    "icon": "air",
-    "fi": "Raitis ilma",
-    "en": "Fresh air"
+    "fi": "Maski, jos oireita",
+    "en": "Mask if symptoms"
    },
    {
     "icon": "home",
     "fi": "Kipeänä kotiin",
-    "en": "Stay home ill"
+    "en": "Ill? Stay home"
+   },
+   {
+    "icon": "air",
+    "fi": "Tuuleta",
+    "en": "Air the room"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://www.ttl.fi/teemat/tyoterveys/pandemiat-ja-epidemiat/hengitystieinfektioiden-torjunta-tyopaikoilla",
+     "name": "Työterveyslaitos"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
+     "name": "ECDC (englanniksi)"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
+     "name": "ECDC"
+    }
+   ]
   }
  },
  "rsv": {
   "items": [
    {
-    "icon": "mask",
-    "fi": "FFP2-maski",
-    "en": "FFP2 mask"
+    "icon": "vaccine",
+    "fi": "Vauvan vasta-aine",
+    "en": "Antibody for babies"
    },
    {
-    "icon": "air",
-    "fi": "Raitis ilma",
-    "en": "Fresh air"
-   },
-   {
-    "icon": "wash",
-    "fi": "Käsienpesu",
-    "en": "Wash hands"
+    "icon": "vaccine",
+    "fi": "Iäkkäiden rokote",
+    "en": "Vaccine: older people"
    },
    {
     "icon": "home",
-    "fi": "Kipeänä kotiin",
-    "en": "Stay home ill"
+    "fi": "Kipeänä? Vältä vauvoja",
+    "en": "Ill? Avoid babies"
+   },
+   {
+    "icon": "wash",
+    "fi": "Pese kädet",
+    "en": "Wash hands"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://www.hus.fi/potilaalle/hoidot-ja-tutkimukset/rsv-taudin-ehkaisy-vauvoilla",
+     "name": "HUS"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/protect-yourself-and-others-during-cold-season",
+     "name": "ECDC (englanniksi)"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/protect-yourself-and-others-during-cold-season",
+     "name": "ECDC"
+    }
+   ]
   }
  },
  "colds": {
   "items": [
    {
-    "icon": "mask",
-    "fi": "FFP2-maski",
-    "en": "FFP2 mask"
-   },
-   {
-    "icon": "air",
-    "fi": "Raitis ilma",
-    "en": "Fresh air"
-   },
-   {
     "icon": "wash",
-    "fi": "Käsienpesu",
+    "fi": "Pese kädet",
     "en": "Wash hands"
    },
    {
     "icon": "home",
     "fi": "Kipeänä kotiin",
-    "en": "Stay home ill"
+    "en": "Ill? Stay home"
+   },
+   {
+    "icon": "air",
+    "fi": "Tuuleta",
+    "en": "Air the room"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://www.ttl.fi/teemat/tyoterveys/pandemiat-ja-epidemiat/hengitystieinfektioiden-torjunta-tyopaikoilla",
+     "name": "Työterveyslaitos"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/protect-yourself-and-others-during-cold-season",
+     "name": "ECDC (englanniksi)"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.ecdc.europa.eu/en/news-events/protect-yourself-and-others-during-cold-season",
+     "name": "ECDC"
+    }
+   ]
   }
  },
  "norovirus": {
   "items": [
    {
     "icon": "wash",
-    "fi": "Käsienpesu",
-    "en": "Wash hands"
+    "fi": "Saippua, ei käsidesi",
+    "en": "Soap, not gel"
    },
    {
     "icon": "home",
-    "fi": "Kipeänä kotiin",
-    "en": "Stay home ill"
+    "fi": "2 oireetonta päivää",
+    "en": "2 symptom-free days"
+   },
+   {
+    "icon": "wetdust",
+    "fi": "Siivoa kloorilla",
+    "en": "Clean with bleach"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://www.terveyskirjasto.fi/dlk00738",
+     "name": "Duodecim"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.cdc.gov/norovirus/prevention/index.html",
+     "name": "CDC"
+    }
+   ]
   }
  },
  "lyme": {
   "items": [
    {
-    "icon": "trousers",
-    "fi": "Pitkät housut",
-    "en": "Long trousers"
+    "icon": "tickcheck",
+    "fi": "Irrota punkki heti",
+    "en": "Remove ticks now"
    },
    {
-    "icon": "tickcheck",
-    "fi": "Punkkisyyni",
-    "en": "Check for ticks"
+    "icon": "trousers",
+    "fi": "Lahkeet sukkiin",
+    "en": "Trousers into socks"
+   },
+   {
+    "icon": "wetdust",
+    "fi": "Punkkikarkote",
+    "en": "Tick repellent"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://www.terveyskirjasto.fi/kpp00008",
+     "name": "Duodecim"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/borreliosis-lyme-disease",
+     "name": "ECDC (englanniksi)"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.ecdc.europa.eu/en/borreliosis-lyme-disease",
+     "name": "ECDC"
+    }
+   ]
   }
  },
  "tbe": {
   "items": [
    {
     "icon": "vaccine",
-    "fi": "Rokote",
-    "en": "Vaccine"
+    "fi": "Rokote riskialueilla",
+    "en": "Vaccine: risk areas"
    },
    {
     "icon": "trousers",
-    "fi": "Pitkät housut",
-    "en": "Long trousers"
+    "fi": "Lahkeet sukkiin",
+    "en": "Trousers into socks"
    },
    {
-    "icon": "tickcheck",
-    "fi": "Punkkisyyni",
-    "en": "Check for ticks"
+    "icon": "wetdust",
+    "fi": "Punkkikarkote",
+    "en": "Tick repellent"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://thl.fi/ajankohtaista/kampanjat/kesaterveys/suojaudu-taudeilta-kesallakin",
+     "name": "THL"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.ecdc.europa.eu/en/tick-borne-encephalitis",
+     "name": "ECDC"
+    }
+   ]
   }
  },
  "puumala": {
   "items": [
    {
-    "icon": "wetdust",
-    "fi": "Kastele pöly",
-    "en": "Wet the dust"
+    "icon": "home",
+    "fi": "Pidä myyrät ulkona",
+    "en": "Keep voles out"
    },
    {
     "icon": "mask",
-    "fi": "FFP2-maski",
-    "en": "FFP2 mask"
+    "fi": "FFP3 pölytöissä",
+    "en": "FFP3 for dust"
    },
    {
-    "icon": "air",
-    "fi": "Raitis ilma",
-    "en": "Fresh air"
+    "icon": "wetdust",
+    "fi": "Pyyhi kostealla",
+    "en": "Wipe wet"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://thl.fi/ajankohtaista/kampanjat/kesaterveys/suojaudu-taudeilta-kesallakin",
+     "name": "THL"
+    },
+    {
+     "url": "https://blogi.thl.fi/mokkikaudelle-myyrakuumeelta-suojautuen-tehokas-hengityssuojain-ehkaisee-tartuntoja/",
+     "name": "THL:n blogi"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://thl.fi/ajankohtaista/kampanjat/kesaterveys/suojaudu-taudeilta-kesallakin",
+     "name": "THL (in Finnish)"
+    },
+    {
+     "url": "https://blogi.thl.fi/mokkikaudelle-myyrakuumeelta-suojautuen-tehokas-hengityssuojain-ehkaisee-tartuntoja/",
+     "name": "THL blog (in Finnish)"
+    }
+   ]
   }
  },
  "pertussis": {
   "items": [
    {
     "icon": "vaccine",
-    "fi": "Rokote",
-    "en": "Vaccine"
+    "fi": "Raskausrokote",
+    "en": "Pregnancy vaccine"
+   },
+   {
+    "icon": "vaccine",
+    "fi": "Rokotukset ajallaan",
+    "en": "Vaccines on time"
    },
    {
     "icon": "test",
-    "fi": "Testi",
-    "en": "Test"
+    "fi": "Yskänpuuskia? Testiin",
+    "en": "Coughing fits? Test"
    },
    {
     "icon": "home",
-    "fi": "Kipeänä kotiin",
-    "en": "Stay home ill"
+    "fi": "Yskä? Vältä vauvoja",
+    "en": "Coughing? Avoid babies"
    }
   ],
-  "source": {
-   "url": "",
-   "fi": "",
-   "en": ""
+  "sources": {
+   "fi": [
+    {
+     "url": "https://www.terveyskirjasto.fi/dlk00129",
+     "name": "Duodecim"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/pertussis-whooping-cough",
+     "name": "ECDC (englanniksi)"
+    }
+   ],
+   "en": [
+    {
+     "url": "https://www.ecdc.europa.eu/en/pertussis-whooping-cough",
+     "name": "ECDC"
+    },
+    {
+     "url": "https://www.terveyskirjasto.fi/dlk00129",
+     "name": "Duodecim (in Finnish)"
+    }
+   ]
   }
  }
 }

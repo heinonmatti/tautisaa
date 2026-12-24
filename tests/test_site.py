@@ -258,6 +258,13 @@ class Page(unittest.TestCase):
             self.assertEqual(view.locator(".help-list").count(), 1)
             self.assertTrue(view.evaluate("document.querySelector('.sheet-body').lastElementChild.matches('.source')"))
 
+    def test_advice_links_follow_the_language(self):
+        for query, names in (("", ["Mikä auttaa: Työterveyslaitos", "ECDC (englanniksi)"]), ("?lang=en", ["What helps: ECDC"])):
+            with self.subTest(query), self.open(query) as view:
+                view.click("[data-disease=flu]")
+                view.wait_for_selector(".sheet .help-list li")
+                self.assertEqual(view.locator(".source a").all_inner_texts()[1:], names)
+
     def test_back_button_closes_the_sheet(self):
         with self.open("?alue=lappi") as view:
             view.click("[data-disease=colds]")

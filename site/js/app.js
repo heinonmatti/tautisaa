@@ -734,9 +734,9 @@
       var help = all && all[name];
       if (!help) { return; }
       if (help.items && help.items.length) { sources.before(helpPart(help)); }
-      if (help.source && /^https:\/\//.test(help.source.url)) {
-        sources.appendChild(outside(help.source.url, help.source[state.lang] || help.source.fi || w.source));
-      }
+      ((help.sources && help.sources[state.lang]) || []).forEach(function (one, i) {
+        if (/^https:\/\//.test(one.url)) { sources.appendChild(outside(one.url, (i ? '' : w.helps + ': ') + one.name)); }
+      });
     }, function () { /* the sheet does without */ });
 
     once('series.json').then(function (all) {
