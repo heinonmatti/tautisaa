@@ -344,6 +344,8 @@ main:focus { outline: none; }
 .figures dt { color: var(--ink-2); font-size: .875rem; }
 .sheet h3 { margin-top: 1.5rem; font-size: 1.0625rem; font-weight: 700; }
 .help-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr)); gap: .75rem .5rem; margin-top: .75rem; }
+/* five: what protects you in the first row, what protects others in the second */
+.help-list:has(li:nth-child(5)) { grid-template-columns: repeat(3, 1fr); }
 .help-list li { text-wrap: balance; display: grid; justify-items: center; align-content: start; gap: .4375rem; text-align: center; font-size: .9375rem; font-weight: 600; line-height: 1.25; }
 .help-list span { display: grid; place-items: center; width: min(4rem, 20vw); height: min(4rem, 20vw); border-radius: 1.25rem; background: var(--quiet); }
 .help-list .line { width: 60%; height: 60%; stroke-width: 1.6; }

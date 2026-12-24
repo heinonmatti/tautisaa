@@ -391,7 +391,7 @@ class Page(unittest.TestCase):
             self.assertTrue(view.evaluate("document.querySelector('.sheet-body').lastElementChild.matches('.source')"))
 
     def test_advice_links_follow_the_language(self):
-        for query, names in (("", ["Mikä auttaa: Työterveyslaitos", "ECDC (englanniksi)"]), ("?lang=en", ["What helps: ECDC"])):
+        for query, names in (("", ["Mikä auttaa: Työterveyslaitos", "ECDC (englanniksi)"]), ("?lang=en", ["What helps: ECDC", "ECDC on masks"])):
             with self.subTest(query), self.open(query) as view:
                 view.click("[data-disease=flu]")
                 view.wait_for_selector(".sheet .help-list li")

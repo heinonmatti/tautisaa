@@ -7,9 +7,14 @@
     "en": "Vaccine"
    },
    {
-    "icon": "mask",
-    "fi": "Maski, jos oireita",
-    "en": "Mask if symptoms"
+    "icon": "respirator",
+    "fi": "FFP2-maski tungoksessa",
+    "en": "FFP2 in crowds"
+   },
+   {
+    "icon": "air",
+    "fi": "Tuuleta",
+    "en": "Air the room"
    },
    {
     "icon": "home",
@@ -17,9 +22,9 @@
     "en": "Ill? Stay home"
    },
    {
-    "icon": "air",
-    "fi": "Tuuleta",
-    "en": "Air the room"
+    "icon": "mask",
+    "fi": "Maski, jos oireita",
+    "en": "Mask if symptoms"
    }
   ],
   "sources": {
@@ -37,6 +42,10 @@
     {
      "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
      "name": "ECDC"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures",
+     "name": "ECDC on masks"
     }
    ]
   }
@@ -49,9 +58,14 @@
     "en": "Vaccine: risk groups"
    },
    {
-    "icon": "mask",
-    "fi": "Maski, jos oireita",
-    "en": "Mask if symptoms"
+    "icon": "respirator",
+    "fi": "FFP2-maski tungoksessa",
+    "en": "FFP2 in crowds"
+   },
+   {
+    "icon": "air",
+    "fi": "Tuuleta",
+    "en": "Air the room"
    },
    {
     "icon": "home",
@@ -59,9 +73,9 @@
     "en": "Ill? Stay home"
    },
    {
-    "icon": "air",
-    "fi": "Tuuleta",
-    "en": "Air the room"
+    "icon": "mask",
+    "fi": "Maski, jos oireita",
+    "en": "Mask if symptoms"
    }
   ],
   "sources": {
@@ -79,6 +93,10 @@
     {
      "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
      "name": "ECDC"
+    },
+    {
+     "url": "https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures",
+     "name": "ECDC on masks"
     }
    ]
   }
@@ -273,7 +291,7 @@
     "en": "Keep voles out"
    },
    {
-    "icon": "mask",
+    "icon": "respirator",
     "fi": "FFP3 pölytöissä",
     "en": "FFP3 for dust"
    },
