@@ -102,7 +102,7 @@ THL's fact queries answer 403 to any bare dimension or `filter=`. Pin every dime
 - `weeks` holds the ten latest usable weeks, oldest first.
 - `overall.worst` names the tiles at the overall level.
 - `cases` and `per100k` are the latest usable single week; for colds they are visits; for covid they are `null` and `rna` holds the wastewater value.
-- `record` is true when the value is higher than every reference week.
+- `record` is true when the value is higher than every earlier two-week mean of the country, those of the left-out pandemic weeks included: the page words it as "the highest since 2018", and RSV peaked in those weeks. The level keeps its own reference.
 - `edges` holds the four values above which levels 1 to 4 begin, for the bands of the chart and in its unit: per 100 000 people a week, or RNA. They follow from the share alone, without the 2-point hold and the guards. For an area the correction is undone (`national value × area total ÷ national total`), so they are on the scale of the area's own figures. With a short reference level 4 begins at the highest reference value. For the country itself its own latest week is left out of the reference here, so that a record stands above the edge of level 4 and not on it. A borrowed tile has the national edges; in fog `edges` is `null`. The entries of `season` have them too.
 - `ill20` is `null` when the country has no visits, or only ones that are too old.
 

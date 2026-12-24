@@ -179,6 +179,24 @@ class LabTiles(unittest.TestCase):
         with_them = tiles.lab(counts, HEADS, UPDATED, PLACES)["fi"]
         self.assertLess(without["pct"], with_them["pct"])
 
+    def test_a_record_beats_the_weeks_left_out_of_the_reference_too(self):
+        """The page says "highest since 2018", and the highest peak of RSV lies in those weeks. The level does not look at them."""
+        def series(usual, now, peak=None):
+            return {week: now if week >= (2026, 50) else peak if peak and week in ((2021, 50), (2021, 51)) else usual
+                    for week in rules.weeks_between((2018, 1), LAST)}
+
+        def tile(place, **areas):
+            return tiles.lab(areas, HEADS, UPDATED, PLACES, leave_out=rules.pandemic)[place]
+
+        for now, record in ((400, False), (500, False), (600, True)):
+            with self.subTest("the country", now=now):
+                found = tile("fi", fi=series(100, now, peak=500))
+                self.assertEqual((found["level"], found["pct"], found["record"]), (4, 99, record))
+        for now, record in ((200, False), (400, True)):             # 382 and 712 once corrected
+            with self.subTest("an area", now=now):
+                found = tile("helsinki", fi=series(100, 150, peak=500), helsinki=series(50, now))
+                self.assertEqual((found["level"], found["pct"], found["record"]), (4, 100, record))
+
 
 def open_weeks(series):
     """The series without the holiday weeks, as the health centres give it."""

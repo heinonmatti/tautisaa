@@ -32,7 +32,7 @@
       national: 'Koko maan tieto',
 
       ill: function (range) { return range + ' / 20 sairastaa nyt (arvio)'; },
-      more: function (n, year, area) { return 'Nyt enemmän kuin ' + n + ' viikolla sadasta ' + (area ? 'koko' + NB + 'maassa ' : '') + '(vuodesta' + NB + year + ')'; },
+      more: function (n, year, area) { return 'Nyt enemmän kuin ' + n + ' viikkona sadasta ' + (area ? 'koko' + NB + 'maassa ' : '') + '(vuodesta' + NB + year + ')'; },
       record: function (year) { return 'Kahden viikon keskiarvo on nyt korkein vuodesta' + NB + year; },
       few: 'Vain muutamia tapauksia',
       unknown: 'Nyt ei ole tarpeeksi tuoreita mittauksia',

@@ -85,6 +85,7 @@ def _weekly_tiles(counts, heads, last, places, basis, window, guard, leave_out=N
     """
     national = _until(counts["fi"], last)
     known = rules.running_means(national, leave_out=leave_out, skip=skip)
+    every = rules.running_means(national, skip=skip)            # with the weeks that the reference leaves out
     reference, short = sorted(known.values()), _too_short(map(rules.last_day, known))
     span = [week for week in rules.weeks_back(last, window) if week[1] not in skip]
     result = {}
@@ -119,7 +120,7 @@ def _weekly_tiles(counts, heads, last, places, basis, window, guard, leave_out=N
             "week": rules.week_id(last),
             "cases": counts[place].get(last),
             "per100k": tidy(rates[last]) if last in rates else None,
-            "record": found.record if clear else False,
+            "record": clear and all(x > value for week, value in every.items() if not (own and week == last)),
             "edges": _edges(rules.starts(reference, x if own else None, short, edges), totals, per_case) if clear else None,
             "weeks": [
                 {"week": rules.week_id(week), "level": levels.get(week)}

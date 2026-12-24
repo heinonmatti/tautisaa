@@ -231,7 +231,7 @@ class Page(unittest.TestCase):
             view.wait_for_selector(".sheet .plot svg")
             sheet = view.locator(".sheet")
             self.assertEqual(view.inner_text(".sheet-title"), "Influenssa")
-            self.assertEqual(self.sentence(view), "Nyt enemmän kuin 72 viikolla sadasta (vuodesta 2018)")
+            self.assertEqual(self.sentence(view), "Nyt enemmän kuin 72 viikkona sadasta (vuodesta 2018)")
             self.assertEqual(sheet.locator(".this-season").count(), 1)
             self.assertGreaterEqual(sheet.locator(".old-season").count(), 5)
             view.wait_for_selector(".sheet .help-list li")
@@ -298,7 +298,7 @@ class Page(unittest.TestCase):
         latest["now"]["lappi"]["colds"]["pct"] = 100
         with self.open("?alue=lappi", latest=latest) as view:
             view.click("[data-disease=colds]")
-            self.assertEqual(self.sentence(view), "Nyt enemmän kuin 99 viikolla sadasta koko maassa (vuodesta 2023)")
+            self.assertEqual(self.sentence(view), "Nyt enemmän kuin 99 viikkona sadasta koko maassa (vuodesta 2023)")
 
     def test_sentence_tells_when_the_weeks_are_those_of_the_whole_country(self):
         """For the own figures of an area. A national figure, also where it stands in for an area, is compared with its own past.
@@ -309,14 +309,14 @@ class Page(unittest.TestCase):
         for place in ("fi", "kainuu"):
             latest["now"][place]["colds"]["pct"] = 0
             latest["season"][place]["puumala"].update(level=1, pct=66)
-        covid, english = "Nyt enemmän kuin 58 viikolla sadasta (vuodesta 2025)", "More now than in 58 of 100 weeks (since 2025)"
+        covid, english = "Nyt enemmän kuin 58 viikkona sadasta (vuodesta 2025)", "More now than in 58 of 100 weeks (since 2025)"
         said = {
-            "": ("Nyt enemmän kuin 72 viikolla sadasta (vuodesta 2018)", covid,
+            "": ("Nyt enemmän kuin 72 viikkona sadasta (vuodesta 2018)", covid,
                  "Nyt yhtä vähän kuin hiljaisimpina viikkoina (vuodesta 2023)",
-                 "Nyt enemmän kuin 66 viikolla sadasta (vuodesta 2018)"),
-            "?alue=kainuu": ("Nyt enemmän kuin 72 viikolla sadasta koko maassa (vuodesta 2018)", covid,
+                 "Nyt enemmän kuin 66 viikkona sadasta (vuodesta 2018)"),
+            "?alue=kainuu": ("Nyt enemmän kuin 72 viikkona sadasta koko maassa (vuodesta 2018)", covid,
                              "Nyt yhtä vähän kuin koko maan hiljaisimpina viikkoina (vuodesta 2023)",
-                             "Nyt enemmän kuin 66 viikolla sadasta koko maassa (vuodesta 2018)"),
+                             "Nyt enemmän kuin 66 viikkona sadasta koko maassa (vuodesta 2018)"),
             "?lang=en": ("More now than in 72 of 100 weeks (since 2018)", english,
                          "As little now as in the quietest weeks (since 2023)",
                          "More now than in 66 of 100 weeks (since 2018)"),
