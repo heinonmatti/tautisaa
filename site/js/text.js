@@ -32,11 +32,11 @@
       national: 'Koko maan tieto',
 
       ill: function (range) { return range + ' / 20 sairastaa nyt (arvio)'; },
-      more: function (n, year) { return 'Nyt enemmän kuin ' + n + ' viikolla sadasta (vuodesta' + NB + year + ')'; },
+      more: function (n, year, area) { return 'Nyt enemmän kuin ' + n + ' viikolla sadasta ' + (area ? 'koko' + NB + 'maassa ' : '') + '(vuodesta' + NB + year + ')'; },
       record: function (year) { return 'Kahden viikon keskiarvo on nyt korkein vuodesta' + NB + year; },
       few: 'Vain muutamia tapauksia',
       unknown: 'Nyt ei ole tarpeeksi tuoreita mittauksia',
-      least: function (year) { return 'Nyt yhtä vähän kuin hiljaisimpina viikkoina (vuodesta' + NB + year + ')'; },
+      least: function (year, area) { return 'Nyt yhtä vähän kuin ' + (area ? 'koko' + NB + 'maan ' : '') + 'hiljaisimpina viikkoina (vuodesta' + NB + year + ')'; },
 
       week: function (n) { return 'Viikko ' + n; },
       weekSpan: function (a, b) { return 'Viikot ' + a + '\u2013' + b; },
@@ -44,9 +44,9 @@
       cases: 'tapausta viikossa', visits: 'käyntiä viikossa', rna: 'RNA jätevedessä',
       per: '/' + NB + '100' + NB + '000 asukasta',
 
-      chartCases: 'Tapauksia viikossa /' + NB + '100' + NB + '000 asukasta',
-      chartVisits: 'Käyntejä viikossa /' + NB + '100' + NB + '000 asukasta',
-      chartRna: 'RNA jätevedessä',
+      chartCases: 'Tapauksia viikossa /' + NB + '100' + NB + '000 asukasta, 2' + NB + 'viikon' + NB + 'keskiarvo',
+      chartVisits: 'Käyntejä viikossa /' + NB + '100' + NB + '000 asukasta, 2' + NB + 'viikon' + NB + 'keskiarvo',
+      chartRna: 'RNA jätevedessä, 2' + NB + 'näytteen' + NB + 'keskiarvo',
       thisSeason: 'Tämä kausi', earlier: 'Aiemmat kaudet',
       table: 'Luvut taulukkona', weekHead: 'Viikko',
       chartFailed: 'Kaaviota ei saatu ladattua.',
@@ -95,11 +95,11 @@
       national: 'National figure',
 
       ill: function (range) { return range + ' in 20 ill now (estimate)'; },
-      more: function (n, year) { return 'More now than in ' + n + ' of 100 weeks (since' + NB + year + ')'; },
+      more: function (n, year, area) { return 'More now than in ' + n + ' of 100 weeks ' + (area ? 'in the whole country ' : '') + '(since' + NB + year + ')'; },
       record: function (year) { return 'The two-week average is now the highest since' + NB + year; },
       few: 'Only a few cases',
       unknown: 'Not enough recent measurements now',
-      least: function (year) { return 'As little now as in the quietest weeks (since' + NB + year + ')'; },
+      least: function (year, area) { return 'As little now as in the ' + (area ? 'whole country\'s ' : '') + 'quietest weeks (since' + NB + year + ')'; },
 
       week: function (n) { return 'Week ' + n; },
       weekSpan: function (a, b) { return 'Weeks ' + a + '\u2013' + b; },
@@ -107,9 +107,9 @@
       cases: 'cases a week', visits: 'visits a week', rna: 'RNA in wastewater',
       per: 'per 100' + NB + '000 people',
 
-      chartCases: 'Cases a week per 100' + NB + '000 people',
-      chartVisits: 'Visits a week per 100' + NB + '000 people',
-      chartRna: 'RNA in wastewater',
+      chartCases: 'Cases a week per 100' + NB + '000 people, two-week' + NB + 'average',
+      chartVisits: 'Visits a week per 100' + NB + '000 people, two-week' + NB + 'average',
+      chartRna: 'RNA in wastewater, average of' + NB + 'two' + NB + 'samples',
       thisSeason: 'This season', earlier: 'Earlier seasons',
       table: 'The numbers as a table', weekHead: 'Week',
       chartFailed: 'The chart could not be loaded.',

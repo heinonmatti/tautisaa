@@ -178,6 +178,16 @@ class Building(unittest.TestCase):
                 if entry[name]["weeks"]:
                     self.assertEqual(entry[name]["weeks"][-1]["level"], entry[name]["level"])
 
+    def test_every_level_tells_where_the_steps_begin(self):
+        latest, _, _ = self.run_build(Sources())
+        for place in latest["now"]:
+            four = {name: latest["now"][place][name] for name in ("flu", "covid", "rsv", "colds")}
+            for name, tile in {**four, **latest["season"][place]}.items():
+                with self.subTest(place=place, name=name):
+                    self.assertEqual(tile["edges"] is None, tile["level"] is None)
+                    if tile["edges"]:
+                        self.assertEqual((len(tile["edges"]), sorted(tile["edges"])), (4, tile["edges"]))
+
     def test_flu_has_edges_of_its_own_and_the_others_the_common_ones(self):
         # Flu and RSV have the same figures here: 25 cases in both of the latest weeks.
         latest, _, _ = self.run_build(Sources(flu=25))
@@ -185,14 +195,13 @@ class Building(unittest.TestCase):
         self.assertEqual((flu["pct"], rsv["pct"]), (86, 86))
         self.assertEqual((flu["level"], rsv["level"]), (3, 2))
 
-    def test_a_borrowed_covid_value_counts_one_step_less_in_the_overall_level(self):
+    def test_a_borrowed_covid_value_counts_in_full_in_the_overall_level(self):
         latest, _, _ = self.run_build(Sources(flu=20))
-        country, area = latest["now"]["fi"], latest["now"]["pohjanmaa"]
-        self.assertEqual((country["covid"]["level"], country["overall"]["level"]), (3, 3))
+        area = latest["now"]["pohjanmaa"]
         self.assertEqual((area["covid"]["level"], area["covid"]["from"]), (3, "fi"))
         self.assertEqual([area[name]["level"] for name in ("flu", "rsv", "colds")], [0, 0, 0])
-        self.assertEqual((area["overall"]["level"], area["overall"]["worst"]), (2, ["covid"]))
-        self.assertEqual(area["overall"]["weeks"][-1]["level"], 2)
+        self.assertEqual((area["overall"]["level"], area["overall"]["worst"]), (3, ["covid"]))
+        self.assertEqual(area["overall"]["weeks"][-1]["level"], 3)
 
     def test_the_contract_of_series_json(self):
         _, series, _ = self.run_build(Sources())

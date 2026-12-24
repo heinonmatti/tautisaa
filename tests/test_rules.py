@@ -154,6 +154,40 @@ class ShortReference(unittest.TestCase):
         self.assertEqual(rules.full_winters(days), 0)
 
 
+class Starts(unittest.TestCase):
+    """The figures above which the levels begin; the chart draws them as bands."""
+
+    REFERENCE = sorted([1, 2, 2, 5, 5, 5, 8] * 12 + list(range(10, 60)))      # 134 figures, many of them alike
+
+    def assert_agree(self, figures, own=False, **more):
+        """Every figure must be above as many starts as its level says."""
+        for x in figures:
+            starts = rules.starts(self.REFERENCE, x if own else None, **more)
+            with self.subTest(x=x, own=own, **more):
+                self.assertEqual(sum(x > start for start in starts), rules.compare(x, self.REFERENCE, own, **more).level)
+
+    def test_they_agree_with_the_level_of_any_figure(self):
+        halves = [n / 2 for n in range(130)]
+        self.assert_agree(halves)
+        self.assert_agree(halves, edges=rules.edges_of("flu"))
+        self.assert_agree(halves, short=True)
+
+    def test_a_week_of_the_country_is_compared_with_the_others(self):
+        self.assert_agree(self.REFERENCE, own=True)
+        self.assert_agree(self.REFERENCE, own=True, edges=rules.edges_of("flu"))
+        self.assert_agree(self.REFERENCE, own=True, short=True)
+
+    def test_after_a_short_time_level_four_begins_at_the_highest_week(self):
+        reference = list(range(100))
+        self.assertEqual(rules.starts(reference), [49, 74, 89, 96])
+        self.assertEqual(rules.starts(reference, short=True), [49, 74, 89, 99])
+        # A record of the country is above the highest of its other weeks.
+        self.assertEqual(rules.starts(reference, 99, short=True), [49, 74, 89, 98])
+
+    def test_a_week_with_nothing_to_compare_with_has_none(self):
+        self.assertIsNone(rules.starts([5], 5))
+
+
 class TooOld(unittest.TestCase):
     def test_after_28_days(self):
         # Week 45 of 2026 ended on 8 November.
@@ -330,29 +364,15 @@ class Overall(unittest.TestCase):
         result = rules.overall(tiles, self.TODAY)
         self.assertEqual((result["level"], result["worst"], result["dir"]), (3, ["flu", "covid"], 2))
 
-    def test_a_borrowed_national_value_counts_one_step_less(self):
-        borrowed = self.tile(4, 1, source="fi")
-        for own, expected in ((self.tile(2, 2), (3, ["covid"], 1)),
-                              (self.tile(3, 2), (3, ["flu", "covid"], 2)),
-                              (self.tile(4, 0), (4, ["flu"], 0))):
-            with self.subTest(own=own["level"]):
-                result = rules.overall({"flu": own, "covid": borrowed, "rsv": self.tile(0)}, self.TODAY)
-                self.assertEqual((result["level"], result["worst"], result["dir"]), expected)
-
-    def test_a_borrowed_calm_stays_a_calm(self):
-        result = rules.overall({"flu": self.tile(0), "covid": self.tile(0, 1, source="fi")}, self.TODAY)
-        self.assertEqual((result["level"], result["worst"], result["dir"]), (0, ["flu", "covid"], 1))
-        result = rules.overall({"flu": self.tile(None, None), "covid": self.tile(1, 1, source="fi")}, self.TODAY)
-        self.assertEqual((result["level"], result["worst"]), (0, ["covid"]))
-
-    def test_a_borrowed_value_counts_one_step_less_in_the_past_weeks_too(self):
+    def test_a_borrowed_national_value_counts_in_full_now_and_in_the_past_weeks(self):
+        # An area must not look calmer because nobody measures there.
         tiles = {
-            "flu": self.tile(1, weeks=[("2026-W49", None), ("2026-W50", 3), ("2026-W51", 1)]),
-            "covid": self.tile(4, source="fi", weeks=[("2026-W49", 0), ("2026-W50", 3), ("2026-W51", 4)]),
+            "flu": self.tile(3, 2, weeks=[("2026-W50", 3), ("2026-W51", 3)]),
+            "covid": self.tile(4, 1, source="fi", weeks=[("2026-W50", 4), ("2026-W51", 4)]),
         }
         result = rules.overall(tiles, self.TODAY)
-        self.assertEqual([p["level"] for p in result["weeks"]], [0, 3, 3])
-        self.assertEqual(result["level"], 3)
+        self.assertEqual((result["level"], result["worst"], result["dir"]), (4, ["covid"], 1))
+        self.assertEqual([p["level"] for p in result["weeks"]], [4, 4])
 
     def test_fog_is_left_out_of_the_comparison(self):
         tiles = {"flu": self.tile(None, None), "covid": self.tile(1, 1), "rsv": self.tile(0), "colds": self.tile(None, None)}

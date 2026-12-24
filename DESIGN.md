@@ -14,6 +14,10 @@ A public page that shows the infectious-disease situation in Finland the way a w
 
 A tap on a tile opens a sheet: one sentence in plain words, a chart of this season against earlier ones, the numbers, what helps (three or four icons with one to three words each) and the source. Longer text lives on a separate "About" page. Finnish is the default, with a switch to English.
 
+**The sentence** tells in how many weeks of a hundred there was less than now. For an area's own figure it says that these are weeks of the whole country, because that is what an area is compared with. A national figure, also one that stands in for an area, is compared with its own past, and the sentence needs no such words.
+
+**The chart** shows the five steps as pale bands behind the lines, in the colours of the steps and on the same corrected scale as the icon. Without them the two can seem to disagree: an area may be on a high step although its own earlier winters were higher still. A band that is high enough carries the weather symbol of its step. The lines are two-week means, as the level is, and the title says so: with single weeks the last point stood in another band than the icon on 22 % of the tiles (24 December 2026), with the means on none. Only a guard, which holds the icon down, and the 2-point hold, which keeps it up, can still set the two apart. The figures under the chart are those of the latest single week. An area with nothing but single cases gets the national chart, with the national steps.
+
 ## Levels
 
 | Level | Icon | Share of reference weeks that were lower | The same for flu |
@@ -49,7 +53,7 @@ A tap on a tile opens a sheet: one sentence in plain words, a chart of this seas
 
 **Too old.** If the latest usable week ended more than 28 days before the build (35 for wastewater samples): fog. For visits the holiday weeks since then are not counted, or week 51 would turn to fog just before week 2 comes in. Seasonal diseases are then not shown.
 
-**Overall level** is the highest of the four tiles, as with weather warnings. A borrowed national value counts one step less there, now and in the past weeks, because it tells of the country and not of the area; the tile itself still shows the national level and its mark. The arrow is the steepest among the tiles that count at the overall level (a rise before a fall). On the map the first view is not "all" but the disease measured area by area (flu, RSV or colds) that is highest in the whole country; "all" is one tap away.
+**Overall level** is the highest of the four tiles, as with weather warnings, now and in the past weeks. A borrowed national value counts in full: it is the best estimate there is for such an area, and an area must not look calmer merely because nobody measures there. It is marked instead: the outline of Finland stands beside its name under the big icon, and on the "all" map the icon is hollow when only national values explain the level. The arrow is the steepest among the tiles at the overall level (a rise before a fall). On the map the first view is not "all" but the disease measured area by area (flu, RSV or colds) that is highest in the whole country; "all" is one tap away.
 
 **Usable week.** A week counts from three days after it ends (compared with the source's own update date). If the national figure of the newest week is under half of the week before, results are still arriving: step back one week, at most two steps.
 
@@ -83,10 +87,12 @@ THL's fact queries answer 403 to any bare dimension or `filter=`. Pin every dime
       "overall": {"level": 4, "worst": ["covid"], "dir": 2, "weeks": [{"week": "2026-W42", "level": 1}]},
       "ill20": {"low": 0.9, "high": 2.5, "from": "own"},
       "flu": {"level": 3, "pct": 88, "dir": 2, "from": "own", "basis": "lab", "week": "2026-W51",
-              "cases": 1411, "per100k": 25.0, "record": false, "weeks": [{"week": "2026-W42", "level": 0}]}
+              "cases": 1411, "per100k": 25.0, "record": false, "edges": [1.64, 5.08, 13.5, 34.7],
+              "weeks": [{"week": "2026-W42", "level": 0}]}
     }
   },
-  "season": {"show": ["puumala"], "fi": {"puumala": {"level": 1, "pct": 66, "dir": 0}}, "kymenlaakso": {}},
+  "season": {"show": ["puumala"], "fi": {"puumala": {"level": 2, "pct": 76, "dir": 0, "edges": [0.34, 0.5, 0.63, 0.88]}},
+             "kymenlaakso": {}},
   "maripoc": {"weeks": [{"from": "2026-12-14", "to": "2026-12-20", "height": 1.0,
               "share": {"flu_a": 0.65, "flu_b": 0.01, "covid": 0.16, "rsv": 0.04, "other": 0.14}}]}
 }
@@ -94,12 +100,13 @@ THL's fact queries answer 403 to any bare dimension or `filter=`. Pin every dime
 
 - Every place has all four of `flu`, `covid`, `rsv`, `colds`. `from` is `own` or `fi` (the national value stands in). `basis` is `lab`, `visits` or `wastewater`. `level` may be `null` (fog); then `dir` is `null` too.
 - `weeks` holds the ten latest usable weeks, oldest first.
-- `overall.worst` names the tiles that count at the overall level. A borrowed one among them shows one step more on its own tile.
+- `overall.worst` names the tiles at the overall level.
 - `cases` and `per100k` are the latest usable single week; for colds they are visits; for covid they are `null` and `rna` holds the wastewater value.
 - `record` is true when the value is higher than every reference week.
+- `edges` holds the four values above which levels 1 to 4 begin, for the bands of the chart and in its unit: per 100 000 people a week, or RNA. They follow from the share alone, without the 2-point hold and the guards. For an area the correction is undone (`national value × area total ÷ national total`), so they are on the scale of the area's own figures. With a short reference level 4 begins at the highest reference value. For the country itself its own latest week is left out of the reference here, so that a record stands above the edge of level 4 and not on it. A borrowed tile has the national edges; in fog `edges` is `null`. The entries of `season` have them too.
 - `ill20` is `null` when the country has no visits, or only ones that are too old.
 
-`site/data/series.json` – for the charts: `{"flu": {"fi": {"2025": [[27, 0.4], [28, 0.2]]}}}`. The key is the year in which the season starts (week 27), each pair is ISO week and value: per 100 000 for cases and visits, RNA value for covid. Only usable weeks. Seasonal diseases too, national and by area where THL publishes them.
+`site/data/series.json` – for the charts: `{"flu": {"fi": {"2025": [[27, 0.4], [28, 0.2]]}}}`. The key is the year in which the season starts (week 27), each pair is ISO week and value: per 100 000 for cases and visits, RNA value for covid. Only usable weeks. The chart draws every value as the mean of itself and the one before it. Seasonal diseases too, national and by area where THL publishes them.
 
 Place ids and names: `pipeline/places.json`.
 

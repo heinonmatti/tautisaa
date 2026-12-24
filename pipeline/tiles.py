@@ -35,7 +35,7 @@ def per_100k(series, heads):
 def fog(basis):
     """The tile of a place that has no figures at all."""
     tile = {"level": None, "pct": None, "dir": None, "from": "own", "basis": basis, "week": None,
-            "cases": None, "per100k": None, "record": False, "weeks": []}
+            "cases": None, "per100k": None, "record": False, "edges": None, "weeks": []}
     return {**tile, "rna": None} if basis == "wastewater" else tile
 
 
@@ -67,7 +67,13 @@ def _too_short(days):
     return rules.full_winters(days) < rules.FULL_WINTERS
 
 
-def _weekly_tiles(counts, rates, last, places, basis, window, guard, leave_out=None, skip=(), edges=rules.LEVEL_EDGES):
+def _edges(starts, totals, per_case=1):
+    """The starts of the levels in the unit of the area's chart: the correction undone."""
+    national, area = totals
+    return [tidy(start * area / national * per_case) for start in starts] if starts and national else None
+
+
+def _weekly_tiles(counts, heads, last, places, basis, window, guard, leave_out=None, skip=(), edges=rules.LEVEL_EDGES):
     """Levels compare plain counts; `guard` has the last word on them.
 
     An area's rate, corrected by national rate / area rate, equals its count
@@ -98,10 +104,12 @@ def _weekly_tiles(counts, rates, last, places, basis, window, guard, leave_out=N
             found = None if x is None else rules.compare(x, reference, own, short, edges, before)
             levels[week] = before = found and guard(place, week, found.level)
 
-        level = levels[last]        # and `found` is where the last week stands
+        level = levels[last]        # `x` and `found` are of the last week as well
         clear = level is not None
         earlier = rules.weeks_back(last, 3, skip)[0]
         pair = [_total(counts[place], rules.weeks_back(week, 2, skip)) for week in (last, earlier)]
+        rates = per_100k(counts[place], heads[place])
+        per_case = per_100k({last: 1}, heads[place])[last]
         result[place] = {
             "level": level,
             "pct": found.pct if clear else None,
@@ -110,8 +118,9 @@ def _weekly_tiles(counts, rates, last, places, basis, window, guard, leave_out=N
             "basis": basis,
             "week": rules.week_id(last),
             "cases": counts[place].get(last),
-            "per100k": tidy(rates[place][last]) if last in rates[place] else None,
+            "per100k": tidy(rates[last]) if last in rates else None,
             "record": found.record if clear else False,
+            "edges": _edges(rules.starts(reference, x if own else None, short, edges), totals, per_case) if clear else None,
             "weeks": [
                 {"week": rules.week_id(week), "level": levels.get(week)}
                 for week in rules.weeks_back(last, rules.STRIP, skip)
@@ -133,19 +142,18 @@ def lab(counts, heads, updated, places, leave_out=None, edges=rules.LEVEL_EDGES)
         cases = _total(counts[place], rules.weeks_back(week, 2))
         return min([level] + [most for few, most in FEW_CASES if cases < few])
 
-    return _weekly_tiles(counts, rates, last, places, "lab", 104, guard, leave_out=leave_out, edges=edges)
+    return _weekly_tiles(counts, heads, last, places, "lab", 104, guard, leave_out=leave_out, edges=edges)
 
 
 def visits(counts, heads, updated, places):
     """Tiles of the colds, from visits to health centres (see centres.by_area)."""
     last = _usable(counts, updated)
-    rates = {place: per_100k(series, heads[place]) for place, series in counts.items()}
 
     def guard(place, week, level):
         pair = rules.weeks_back(week, 2, rules.HOLIDAYS)
         return None if any((counts[place].get(w) or 0) < FEW_VISITS for w in pair) else level
 
-    return _weekly_tiles(counts, rates, last, places, "visits", 52, guard, skip=rules.HOLIDAYS)
+    return _weekly_tiles(counts, heads, last, places, "visits", 52, guard, skip=rules.HOLIDAYS)
 
 
 def wastewater(samples, places):
@@ -175,7 +183,7 @@ def wastewater(samples, places):
             now = rules.compare(x, reference, own, short, before=before)
             levels[day] = before = now.level
 
-        last = max(series)          # and `now` is where it stands
+        last = max(series)          # `x` and `now` are of this day
         earlier = [day for day in pairs if day <= last - dt.timedelta(days=14)]
         return {
             "level": now.level,
@@ -188,6 +196,7 @@ def wastewater(samples, places):
             "per100k": None,
             "rna": round(series[last]),
             "record": now.record,
+            "edges": _edges(rules.starts(reference, x if own else None, short), totals),
             "weeks": [
                 {"week": rules.week_id(rules.week_of(day)), "level": levels[day]}
                 for day in sorted(pairs)[-rules.STRIP:]
@@ -217,7 +226,7 @@ def season(diseases, heads, updated, places):
             continue
         result["show"].append(name)
         for place in counts:
-            result[place][name] = {key: found[place][key] for key in ("level", "pct", "dir")}
+            result[place][name] = {key: found[place][key] for key in ("level", "pct", "dir", "edges")}
     return result
 
 

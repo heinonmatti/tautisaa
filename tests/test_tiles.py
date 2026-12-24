@@ -48,7 +48,7 @@ class LabTiles(unittest.TestCase):
     def test_the_contract_of_a_tile(self):
         tile = self.tiles({})["fi"]
         self.assertEqual(
-            set(tile), {"level", "pct", "dir", "from", "basis", "week", "cases", "per100k", "record", "weeks"}
+            set(tile), {"level", "pct", "dir", "from", "basis", "week", "cases", "per100k", "record", "edges", "weeks"}
         )
         self.assertEqual((tile["from"], tile["basis"], tile["week"]), ("own", "lab", "2026-W51"))
         self.assertEqual((tile["cases"], tile["per100k"]), (180, 18.0))
@@ -87,6 +87,7 @@ class LabTiles(unittest.TestCase):
         nine, ten = (self.tiles({"ahvenanmaa": rare(newest)})["ahvenanmaa"] for newest in ([5, 4], [5, 5]))
         self.assertEqual((nine["pct"], nine["level"], nine["weeks"][-1]["level"]), (100, 2, 2))
         self.assertEqual((ten["pct"], ten["level"], ten["weeks"][-1]["level"]), (100, 4, 4))
+        self.assertGreater(90, nine["edges"][3])        # the chart shows what was found: 4,5 a week among 5000 people
 
     def test_the_small_counts_of_the_whole_country_are_capped_too(self):
         few = tiles.lab({"fi": weekly(lambda i: 4 if i < 2 else 0, n=300)}, HEADS, UPDATED, PLACES)["fi"]
@@ -106,6 +107,26 @@ class LabTiles(unittest.TestCase):
                 tile = tiles.lab(counts, HEADS, UPDATED, PLACES)["helsinki"]
                 self.assertEqual([p["level"] for p in tile["weeks"]][-4:], expected)
                 self.assertEqual((tile["pct"], tile["level"]), (share, expected[-1]))
+                self.assertLess(300, tile["edges"][2])          # the bands of the chart know nothing of the hold
+
+    def test_the_edges_are_the_starts_of_the_levels_in_the_unit_of_the_chart(self):
+        # The two-week means of the country are 204, 208, ... 1000, the lowest of them now. Helsinki
+        # finds half of all cases among a tenth of the people.
+        counts = {"fi": weekly(lambda i: 4 * i + 202, n=201), "helsinki": weekly(lambda i: 2 * i + 101, n=201)}
+        both = tiles.lab(counts, HEADS, UPDATED, PLACES)
+        self.assertEqual(both["helsinki"]["edges"], [300, 400, 460, 488])       # half of 600, 800, 920 and 976
+        # The country's own week is left aside, so each start is the next mean: 604, 804, 924 and 980.
+        self.assertEqual(both["fi"]["edges"], [60.4, 80.4, 92.4, 98.0])
+
+    def test_the_two_week_mean_of_an_area_stands_in_the_band_of_its_level(self):
+        seen = set()
+        for latest in range(150, 540, 10):
+            counts = {"fi": weekly(lambda i: 4 * i + 202, n=201),
+                      "helsinki": weekly(lambda i: latest if i < 2 else 2 * i + 101, n=201)}
+            tile = tiles.lab(counts, HEADS, UPDATED, PLACES)["helsinki"]
+            self.assertEqual(sum(latest > edge for edge in tile["edges"]), tile["level"], latest)
+            seen.add(tile["level"])
+        self.assertEqual(seen, {0, 1, 2, 3, 4})
 
     def test_a_level_on_its_way_up_is_not_lifted(self):
         counts = {"fi": weekly(quiet(21), n=201), "helsinki": weekly(lambda i: 300 if i < 3 else 100, n=201)}
@@ -127,8 +148,7 @@ class LabTiles(unittest.TestCase):
         # The country: 100 cases a week per million, so 10 per 100 000.
         level = lambda i: 100
         both = self.tiles({"helsinki": lambda i: 2, "pohjanmaa": lambda i: 3}, national=level)
-        self.assertIsNone(both["helsinki"]["level"])
-        self.assertIsNone(both["helsinki"]["dir"])
+        self.assertEqual([both["helsinki"][key] for key in ("level", "dir", "edges")], [None, None, None])
         self.assertIsNotNone(both["pohjanmaa"]["level"])
 
     def test_the_quarter_is_counted_over_the_latest_52_weeks(self):
@@ -138,9 +158,7 @@ class LabTiles(unittest.TestCase):
 
     def test_a_place_without_figures_is_in_fog(self):
         tile = self.tiles({})["ahvenanmaa"]
-        self.assertIsNone(tile["level"])
-        self.assertIsNone(tile["dir"])
-        self.assertIsNone(tile["cases"])
+        self.assertEqual([tile[key] for key in ("level", "dir", "cases", "edges")], [None, None, None, None])
         self.assertEqual(tile["weeks"], [])
 
     def test_small_area_counts_make_no_arrow(self):
@@ -279,6 +297,14 @@ class WastewaterTiles(unittest.TestCase):
         self.assertEqual((both["helsinki"]["record"], both["helsinki"]["level"]), (False, 3))
         self.assertEqual((both["pohjanmaa"]["record"], both["pohjanmaa"]["level"]), (True, 4))
 
+    def test_level_four_begins_at_the_highest_reference_week(self):
+        # The means of the country are 1999, 1997, ...; the highest of them is now.
+        national = self.samples(lambda i: 2000 - 2 * i)
+        both = self.tiles(fi=national, helsinki={day: 3 * value for day, value in national.items()})
+        self.assertEqual(both["helsinki"]["edges"][3], 3 * 1999)
+        self.assertEqual(both["fi"]["edges"][3], 1997)          # the highest of the country's other weeks
+        self.assertEqual(both["ahvenanmaa"]["edges"], both["fi"]["edges"])
+
     def test_a_plant_that_has_stopped_shows_the_national_tile(self):
         old = self.samples(lambda i: 50, last=dt.date(2026, 11, 23))
         both = self.tiles(fi=self.samples(lambda i: 1000 - i), helsinki=old)
@@ -311,15 +337,16 @@ class WastewaterTiles(unittest.TestCase):
 
 class AsOf(unittest.TestCase):
     TILE = {"level": 3, "pct": 92, "dir": 1, "from": "own", "basis": "lab", "week": "2026-W45",
-            "cases": 40, "per100k": 5.0, "record": True, "weeks": [{"week": "2026-W45", "level": 3}]}
+            "cases": 40, "per100k": 5.0, "record": True, "edges": [0.5, 1.4, 3.8, 9.0],
+            "weeks": [{"week": "2026-W45", "level": 3}]}
 
     def test_a_tile_turns_to_fog_when_it_is_too_old(self):
         self.assertEqual(tiles.as_of(self.TILE, dt.date(2026, 12, 6)), self.TILE)
         old = tiles.as_of(self.TILE, dt.date(2026, 12, 7))
         self.assertEqual((old["level"], old["pct"], old["dir"], old["record"]), (None, None, None, False))
         # What was measured then still holds.
-        self.assertEqual({key: old[key] for key in ("week", "cases", "per100k", "weeks")},
-                         {key: self.TILE[key] for key in ("week", "cases", "per100k", "weeks")})
+        self.assertEqual({key: old[key] for key in ("week", "cases", "per100k", "edges", "weeks")},
+                         {key: self.TILE[key] for key in ("week", "cases", "per100k", "edges", "weeks")})
 
     def test_wastewater_lasts_a_week_longer(self):
         water = {**self.TILE, "basis": "wastewater", "rna": 5}
@@ -337,7 +364,7 @@ class Season(unittest.TestCase):
         season = tiles.season({"puumala": high, "lyme": low}, HEADS, UPDATED, PLACES)
         self.assertEqual(season["show"], ["puumala"])
         self.assertEqual(set(season["fi"]), {"puumala"})
-        self.assertEqual(set(season["fi"]["puumala"]), {"level", "pct", "dir"})
+        self.assertEqual(set(season["fi"]["puumala"]), {"level", "pct", "dir", "edges"})
         self.assertEqual(set(season["helsinki"]), {"puumala"})
 
     def test_a_place_without_figures_has_an_empty_entry(self):

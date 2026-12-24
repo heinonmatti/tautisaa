@@ -1,12 +1,13 @@
-/* The chart of the sheet: this season as a strong line over earlier seasons in pale lines,
-   from week 27 to week 26. One axis. A reading for any week by pointer, finger or arrow keys,
-   and the same numbers as a table. */
+/* The chart of the sheet: this season as a strong line over earlier seasons in thin lines,
+   from week 27 to week 26, and behind them the five steps as pale bands. One axis. A reading
+   for any week by pointer, finger or arrow keys, and the same numbers as a table. */
 (function () {
   'use strict';
   var T = window.Tautisaa = window.Tautisaa || {};
   var NS = 'http://www.w3.org/2000/svg';
   var WEEKS = 52;                      /* the axis runs from 0 (week 27) to 52 */
   var LEFT = 40, RIGHT = 10, TOP = 22, BOTTOM = 24, HEIGHT = 216;
+  var SYMBOL = 20;                     /* the weather symbol of a band, where the band is that high */
 
   function draw(parent, tag, attributes, text) {
     var element = document.createElementNS(NS, tag);
@@ -22,21 +23,23 @@
     return Math.round((T.monday(year, week) - T.monday(season, 27)) / 6048e5);
   }
 
-  /* [[week, value], ...] as {position: value}; two samples of one week become their mean. */
-  function byPlace(season, pairs) {
-    var sums = {};
-    pairs.forEach(function (pair) {
-      if (pair[1] === null || pair[1] === undefined) { return; }
-      var at = place(season, pair[0]);
-      sums[at] = sums[at] || [0, 0, pair[0]];
-      sums[at][0] += pair[1];
-      sums[at][1] += 1;
-    });
-    var result = { season: season, points: [] };
-    Object.keys(sums).map(Number).sort(function (a, b) { return a - b; }).forEach(function (at) {
-      result.points.push({ at: at, week: sums[at][2], value: sums[at][0] / sums[at][1] });
-    });
-    return result;
+  /* {season: [[week, value], ...]} as lines, the oldest season first. Every point is the mean of its week
+     and the one before it in the file, as in the level: it passes over the holidays, and for wastewater
+     it is of two samples. Where a week has two samples, the later point stands. */
+  function linesOf(seasons) {
+    var before = null;
+    return Object.keys(seasons).map(Number).sort(function (a, b) { return a - b; }).map(function (season) {
+      var points = [];
+      seasons[season].forEach(function (pair) {
+        if (before !== null) {
+          var at = place(season, pair[0]);
+          if (points.length && points[points.length - 1].at === at) { points.pop(); }
+          points.push({ at: at, week: pair[0], value: (before + pair[1]) / 2 });
+        }
+        before = pair[1];
+      });
+      return { season: season, points: points };
+    }).filter(function (line) { return line.points.length; });
   }
 
   function seasonName(year) { return year + '\u2013' + String(year + 1).slice(2); }
@@ -53,9 +56,7 @@
 
   T.chart = function (host, seasons, options) {
     var lang = options.lang, words = T.words[lang];
-    var lines = Object.keys(seasons).map(Number).sort(function (a, b) { return a - b; })
-      .map(function (year) { return byPlace(year, seasons[year]); })
-      .filter(function (line) { return line.points.length; });
+    var lines = linesOf(seasons);
     if (!lines.length) { return false; }
     var current = lines[lines.length - 1];
     var earlier = lines.slice(0, -1);
@@ -99,14 +100,25 @@
       var ceiling = Math.max(top, steps[steps.length - 1]);
       var labels = steps.map(function (v) { return T.number(v, lang, decimals(steps)); });
       var left = Math.max(LEFT - 12, 10 + 7 * Math.max.apply(null, labels.map(function (l) { return l.length; })));
-      scaleX = function (at) { return left + (width - left - RIGHT) * at / WEEKS; };
+      var right = options.edges ? SYMBOL + 8 : RIGHT;
+      scaleX = function (at) { return left + (width - left - right) * at / WEEKS; };
       scaleY = function (v) { return TOP + (HEIGHT - TOP - BOTTOM) * (1 - v / ceiling); };
 
       plot.textContent = '';
       svg = draw(plot, 'svg', { viewBox: '0 0 ' + width + ' ' + HEIGHT, width: width, height: HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
+      /* the five steps as bands, the highest of them up to the top of the picture */
+      (options.edges ? [0].concat(options.edges) : []).forEach(function (start, level, starts) {
+        var bottom = scaleY(start), up = level < 4 ? Math.max(0, scaleY(starts[level + 1])) : 0;
+        if (bottom <= up) { return; }
+        draw(svg, 'rect', { x: left, y: up, width: width - left, height: bottom - up, 'class': 'band s' + level });
+        if (bottom - up >= SYMBOL) {
+          draw(svg, 'image', { href: options.symbols[level], x: width - SYMBOL - 4, y: (up + bottom - SYMBOL) / 2, width: SYMBOL, height: SYMBOL });
+        }
+      });
       steps.forEach(function (v, i) {
         var y = Math.round(scaleY(v)) + 0.5;
-        draw(svg, 'line', { x1: left, x2: width - RIGHT, y1: y, y2: y, 'class': i ? 'grid' : 'base' });
+        /* over the bands a grid would look like more edges */
+        if (!i || !options.edges) { draw(svg, 'line', { x1: left, x2: width, y1: y, y2: y, 'class': i ? 'grid' : 'base' }); }
         draw(svg, 'text', { x: left - 6, y: y + 4, 'text-anchor': 'end', 'class': 'tick' }, labels[i]);
       });
 
@@ -127,15 +139,23 @@
         });
         draw(svg, 'path', { d: d, 'class': className });
       }
+      /* Does the line of this season run through this box? */
+      function crosses(from, to, up, down) {
+        return current.points.some(function (p, i) {
+          var q = current.points[i + 1];
+          return q && scaleX(q.at) > from && scaleX(p.at) < to && scaleY(Math.min(p.value, q.value)) > up && scaleY(Math.max(p.value, q.value)) < down;
+        });
+      }
       earlier.forEach(function (line) { if (!highest || line !== highest.line) { trace(line, 'old-season'); } });
       if (highest) { trace(highest.line, 'old-season top-season'); }
       hair = draw(svg, 'line', { x1: 0, x2: 0, y1: TOP - 8, y2: HEIGHT - BOTTOM, 'class': 'hair', visibility: 'hidden' });
+      trace(current, 'halo');
       trace(current, 'this-season');
 
       var name = null;
       if (highest) {
         var hx = scaleX(highest.point.at), hy = scaleY(highest.point.value) - 7;
-        var side = hx > width - 40 ? 'end' : hx < left + 40 ? 'start' : 'middle';
+        var side = hx > width - right - 30 ? 'end' : hx < left + 40 ? 'start' : 'middle';
         name = draw(svg, 'text', { x: hx, y: Math.max(11, hy), 'text-anchor': side, 'class': 'name' }, seasonName(highest.line.season));
       }
       var ex = scaleX(last.at), ey = scaleY(last.value);
@@ -144,13 +164,8 @@
          would run through it, it stands on the other side; without room there, above the dot. */
       var value = draw(svg, 'text', { x: ex - 11, y: Math.max(14, ey + 1), 'text-anchor': 'end', 'class': 'last' }, T.number(last.value, lang));
       var figure = value.getBBox();
-      var crossed = current.points.some(function (p, i) {
-        var q = current.points[i + 1];
-        return q && scaleX(q.at) > figure.x - 4 && scaleX(p.at) < figure.x + figure.width + 2 &&
-          scaleY(Math.min(p.value, q.value)) > ey - 13 && scaleY(Math.max(p.value, q.value)) < ey + 5;
-      });
-      if (figure.x < left + 4 || crossed) {
-        if (ex + 11 + figure.width <= width) {
+      if (figure.x < left + 4 || crosses(figure.x - 4, figure.x + figure.width + 2, ey - 13, ey + 5)) {
+        if (ex + 11 + figure.width <= width - right) {
           value.setAttribute('x', ex + 11);
           value.setAttribute('text-anchor', 'start');
         } else {
@@ -159,7 +174,8 @@
         }
       }
       /* where the present reaches the old peak, only the present is named */
-      if (name && (touch(name, value) || touch(name, dot))) { name.remove(); }
+      var under = name && name.getBBox();
+      if (name && (touch(name, value) || touch(name, dot) || crosses(under.x, under.x + under.width, under.y, hy + 10))) { name.remove(); }
       spots = draw(svg, 'g', {});
       plot.appendChild(tip);
     }
@@ -235,7 +251,7 @@
   };
 
   function touch(one, other) {
-    var a = one.getBBox(), b = other.getBBox(), gap = 3;
+    var a = one.getBBox(), b = other.getBBox(), gap = 8;
     return a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height && b.y < a.y + a.height;
   }
 

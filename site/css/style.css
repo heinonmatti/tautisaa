@@ -26,12 +26,12 @@
   --shadow: 0 1px 2px rgba(16, 38, 60, .05), 0 10px 28px rgba(16, 38, 60, .07);
 }
 
-/* The skies. --a is the top, --b the horizon, --on the text and arrows on it. */
-.s0, [data-sky="0"] { --a: #4daef2; --b: #a3daff; --on: #08263f; --veil: rgba(255, 255, 255, .42); --well: rgba(8, 38, 63, .24); --ill: #b93a17; }
-.s1, [data-sky="1"] { --a: #a3bfd6; --b: #d6e2eb; --on: #10263c; --veil: rgba(255, 255, 255, .45); --well: rgba(16, 38, 60, .24); --ill: #b93a17; }
-.s2, [data-sky="2"] { --a: #4b5f73; --b: #61768b; --on: #fff; --veil: rgba(255, 255, 255, .15); --well: rgba(255, 255, 255, .24); --ill: #ffc793; }
-.s3, [data-sky="3"] { --a: #2b3a4f; --b: #42546a; --on: #fff; --veil: rgba(255, 255, 255, .13); --well: rgba(255, 255, 255, .22); --ill: #ffb072; }
-.s4, [data-sky="4"] { --a: #0b1120; --b: #28334f; --on: #fff; --veil: rgba(255, 255, 255, .12); --well: rgba(255, 255, 255, .22); --ill: #ffa666; }
+/* The skies. --a is the top, --b the horizon, --on the text and arrows on it, --tint its pale colour behind the chart. */
+.s0, [data-sky="0"] { --a: #4daef2; --b: #a3daff; --on: #08263f; --veil: rgba(255, 255, 255, .42); --well: rgba(8, 38, 63, .24); --ill: #b93a17; --tint: #e9f6ff; }
+.s1, [data-sky="1"] { --a: #a3bfd6; --b: #d6e2eb; --on: #10263c; --veil: rgba(255, 255, 255, .45); --well: rgba(16, 38, 60, .24); --ill: #b93a17; --tint: #e0e9f1; }
+.s2, [data-sky="2"] { --a: #4b5f73; --b: #61768b; --on: #fff; --veil: rgba(255, 255, 255, .15); --well: rgba(255, 255, 255, .24); --ill: #ffc793; --tint: #d6dee6; }
+.s3, [data-sky="3"] { --a: #2b3a4f; --b: #42546a; --on: #fff; --veil: rgba(255, 255, 255, .13); --well: rgba(255, 255, 255, .22); --ill: #ffb072; --tint: #cbd4de; }
+.s4, [data-sky="4"] { --a: #0b1120; --b: #28334f; --on: #fff; --veil: rgba(255, 255, 255, .12); --well: rgba(255, 255, 255, .22); --ill: #ffa666; --tint: #c0cad6; }
 .sf, [data-sky="f"], [data-sky="wait"] { --a: #cdd4da; --b: #e6ebee; --on: #10263c; --veil: rgba(255, 255, 255, .5); --well: rgba(16, 38, 60, .22); --ill: #b93a17; }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -346,27 +346,29 @@ main:focus { outline: none; }
 .chart-key span { display: inline-flex; align-items: center; gap: .4375rem; }
 .chart-key i { width: 1.125rem; border-radius: 2px; }
 .chart-key .now-line { height: 3px; background: var(--accent); }
-.chart-key .old-line { height: 2px; background: #aebccb; }
+.chart-key .old-line { height: 2px; background: #6e8398; }
 .plot { position: relative; margin-top: .375rem; border-radius: .5rem; touch-action: pan-y; }
 .plot svg { width: 100%; height: auto; overflow: visible; }
 .plot text { font-family: inherit; font-size: 12px; fill: var(--ink-2); }
 .plot .tick { font-variant-numeric: tabular-nums; }
+.plot .band { fill: var(--tint); stroke: #fff; stroke-width: 1; }
 .plot .grid { stroke: #e5ebf0; stroke-width: 1; }
 .plot .base { stroke: #b9c5d1; stroke-width: 1; }
-.plot .old-season { fill: none; stroke: #a9b8c7; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-.plot .old-season.top-season { stroke: #7d92a7; }
+.plot .old-season { fill: none; stroke: #6e8398; stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; }
+.plot .old-season.top-season { stroke: #4f657b; stroke-width: 1.5; }
+.plot .halo { fill: none; stroke: #fff; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
 .plot .this-season { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .plot .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
 .plot .hair { stroke: var(--ink); stroke-width: 1; }
 .plot text.last { fill: var(--ink); font-size: 14px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
-.plot text.name { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.plot text.name { fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .tip {
   position: absolute; z-index: 3; top: 0; padding: .5rem .6875rem; border-radius: .75rem; background: #fff; pointer-events: none;
   box-shadow: 0 0 0 1px rgba(16, 38, 60, .1), 0 8px 24px rgba(16, 38, 60, .18); font-size: .8125rem; line-height: 1.4; white-space: nowrap;
 }
 .tip b { display: block; font-weight: 700; }
 .tip div { display: grid; grid-template-columns: 1rem auto auto; align-items: center; gap: .4375rem; }
-.tip i { height: 2px; border-radius: 2px; background: #aebccb; }
+.tip i { height: 2px; border-radius: 2px; background: #6e8398; }
 .tip strong { justify-self: end; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tip .is-now i { height: 3px; background: var(--accent); }
 .tip .is-now { font-weight: 700; }

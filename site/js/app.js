@@ -27,11 +27,14 @@
   function levelWord(level) { return known(level) ? words().levels[level] : words().fog; }
   function lower(text) { return text.charAt(0).toLowerCase() + text.slice(1); }
 
+  /* on a dark sky the set's own dark version, with lighter raindrops */
+  function symbolFile(level, onWhite) {
+    return 'icons/' + (known(level) && level >= 2 && !onWhite ? 'dark/' : '') + (known(level) ? SYMBOLS[level] : '15') + '.svg';
+  }
+
   function symbol(level, label, onWhite) {
-    var name = known(level) ? SYMBOLS[level] : '15';
     var image = make('img');
-    /* on a dark sky the set's own dark version, with lighter raindrops */
-    image.src = 'icons/' + (known(level) && level >= 2 && !onWhite ? 'dark/' : '') + name + '.svg';
+    image.src = symbolFile(level, onWhite);
     image.alt = label || '';
     image.width = image.height = 100;
     image.decoding = 'sync';                                /* no empty disc when the map changes */
@@ -73,15 +76,10 @@
       worst.every(function (name) { return now[name] && now[name].from === 'fi'; });
   }
 
-  /* The diseases on the highest level: what the big icon is about. None when all is calm.
-     For an area a national figure counts one step less than its tile shows. It is named only where
-     the area's own diseases do not explain the level and the arrow by themselves. */
+  /* The diseases on the highest level: what the big icon is about. None when all is calm. */
   function worstOf(place) {
-    var now = data.now[place], top = now.overall;
-    if (!top.level) { return []; }
-    var worst = top.worst || [];
-    var own = worst.filter(function (name) { return now[name].level === top.level; });
-    return own.some(function (name) { return now[name].dir === top.dir; }) ? own : worst;
+    var now = data.now[place].overall;
+    return now.level ? now.worst || [] : [];
   }
 
   function paintWorst(parent, place, className, between) {
@@ -676,9 +674,10 @@
     var counted = name !== 'covid' && name !== 'colds';
     var held = (OWN_EDGES[name] || EDGES).filter(function (edge) { return t.pct >= edge; }).length > t.level && !(t.cases >= 10);
     if (counted && (held || (known(t.cases) && t.cases < 3))) { return w.few; }
-    /* An area is compared with the weeks of the whole country, so its record need not be the highest in its own chart. */
+    /* An area is compared with the weeks of the whole country: the sentence says so, and a record of the area
+       need not be the highest in its own chart. */
     if (t.record && national) { return w.record(year); }
-    return t.pct > 0 ? w.more(Math.min(99, Math.floor(t.pct)), year) : w.least(year);
+    return t.pct > 0 ? w.more(Math.min(99, Math.floor(t.pct)), year, !national) : w.least(year, !national);
   }
 
   function openSheet(name, from) {
@@ -747,7 +746,11 @@
       if (!seasons) { return; }
       if (!own && !found.borrowed) { chart.appendChild(nationalNote()); }
       var title2 = { lab: w.chartCases, visits: w.chartVisits, wastewater: w.chartRna }[basis];
-      T.chart(chart, seasons, { lang: state.lang, title: title2 });
+      var drawn = own ? t : tile ? data.now.fi[name] : data.season.fi[name];         /* whose line it is, and so whose steps */
+      T.chart(chart, seasons, {
+        lang: state.lang, title: title2, edges: drawn.edges,
+        symbols: SYMBOLS.map(function (one, level) { return symbolFile(level, true); })
+      });
       if (!tile) { seasonalFigures(figures, seasons); }
     }).catch(function () {
       if (chart.isConnected) { chart.appendChild(make('p', 'chart-title', w.chartFailed)); }

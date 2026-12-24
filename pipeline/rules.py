@@ -128,6 +128,25 @@ def compare(x, reference, own=False, short=False, edges=LEVEL_EDGES, before=None
     return Standing(min(found, 3) if short and not record else found, percent(lower, total), record, lower, total)
 
 
+def starts(reference, own=None, short=False, edges=LEVEL_EDGES):
+    """The figures above which levels 1 to 4 begin, by the share alone: without HOLD.
+
+    `own` is the country's own figure. It is one of the reference, so it is
+    compared with the others and never stands on an edge itself. With a short
+    reference level 4 begins at the highest of them. None when there is nothing
+    to compare with.
+    """
+    others = list(reference)
+    if own in others:
+        others.remove(own)
+    if not others:
+        return None
+    lower = [-(-edge * len(reference) // 100) for edge in edges]        # so many must be lower, rounded up
+    if short:
+        lower[-1] = len(others)
+    return [others[min(count, len(others)) - 1] for count in lower]
+
+
 def full_winters(days):
     """How many winters have a figure in every month from October to April."""
     months = {}
@@ -254,25 +273,20 @@ def ill_of_20(season_factor):
 def overall(tiles, today):
     """The highest of the tiles, as with weather warnings.
 
-    A national value that stands in for an area counts one step less: it tells
-    of the country and not of the area.
+    A national value that stands in for an area counts like the area's own.
 
     In the strip of past weeks a tile's level stands until its next one, so
     that a source that is a week behind does not drop out and the last icon
     equals the big one. It never stands longer than its figures last: a week
     is seen as on the day when the figures of the next one are due.
     """
-    def counted(tile, level):
-        return level if level is None or tile["from"] == "own" else max(level - 1, 0)
-
-    levels = {name: counted(tile, tile["level"]) for name, tile in tiles.items() if tile["level"] is not None}
+    levels = {name: tile["level"] for name, tile in tiles.items() if tile["level"] is not None}
     top = max(levels.values(), default=None)
-    worst = [name for name in tiles if name in levels and levels[name] == top]
+    worst = [name for name, level in levels.items() if level == top]
     arrows = [tiles[name]["dir"] for name in worst if tiles[name]["dir"] is not None]
 
     strips = [
-        (tile["basis"], {week_from_id(p["week"]): counted(tile, p["level"]) for p in tile["weeks"]})
-        for tile in tiles.values()
+        (tile["basis"], {week_from_id(p["week"]): p["level"] for p in tile["weeks"]}) for tile in tiles.values()
     ]
     strip = []
     for week in sorted(set().union(*(by_week for _, by_week in strips)))[-STRIP:]:

@@ -20,18 +20,19 @@ TODAY = "2026-12-24T09:00:00+02:00"
 PCT = [12, 58, 82, 93, 98]          # a share that belongs to each level
 FLU_PCT = [12, 58, 72, 88, 98]      # flu has cut points of its own
 BASIS = {"flu": "lab", "covid": "wastewater", "rsv": "lab", "colds": "visits"}
+EDGES = {"lab": [3, 9, 17, 29], "visits": [100, 190, 280, 390], "wastewater": [8000, 18000, 30000, 46000]}      # to suit series()
 
 
 def tile(name, level, direction, borrowed=False, path=None, record=False):
     """One entry of now[place]."""
     if level is None:
         return {"level": None, "pct": None, "dir": None, "from": "own", "basis": BASIS[name], "week": None,
-                "cases": None, "per100k": None, "record": False, "weeks": []}
+                "cases": None, "per100k": None, "record": False, "edges": None, "weeks": []}
     if path is None:
         path = [max(0, level - round((9 - i) * (0.5 if direction > 0 else 0.1))) for i in range(10)]
     found = {"level": level, "pct": (FLU_PCT if name == "flu" else PCT)[level], "dir": direction, "from": "fi" if borrowed else "own",
              "basis": BASIS[name], "week": WEEKS[-1], "cases": 40 + 350 * level,
-             "per100k": round(0.7 + 6.4 * level, 1), "record": record,
+             "per100k": round(0.7 + 6.4 * level, 1), "record": record, "edges": EDGES[BASIS[name]],
              "weeks": [{"week": w, "level": v} for w, v in zip(WEEKS, path)]}
     if name == "covid":
         found.update(cases=None, per100k=None, rna=21000 + 30000 * level)
@@ -41,16 +42,13 @@ def tile(name, level, direction, borrowed=False, path=None, record=False):
 
 
 def overall(tiles):
-    """The highest tile. A national figure that stands in for an area counts one step less."""
-    def counted(t, level):
-        return max(level - 1, 0) if t["from"] == "fi" else level
-
-    levels = {name: counted(t, t["level"]) for name, t in tiles.items() if t["level"] is not None}
+    """The highest tile."""
+    levels = {name: t["level"] for name, t in tiles.items() if t["level"] is not None}
     top = max(levels.values(), default=None)
-    worst = [name for name in tiles if levels.get(name, -1) == top]
+    worst = [name for name in levels if levels[name] == top]
     weeks = []
     for i, week in enumerate(WEEKS):
-        seen = [counted(t, t["weeks"][i]["level"]) for t in tiles.values() if t["weeks"]]
+        seen = [t["weeks"][i]["level"] for t in tiles.values() if t["weeks"]]
         weeks.append({"week": week, "level": max(seen, default=None)})
     return {"level": top, "worst": worst, "dir": max((tiles[n]["dir"] for n in worst), default=None), "weeks": weeks}
 
@@ -75,11 +73,11 @@ def latest(force=None, season=("puumala", "norovirus"), updated=None):
         now[name] = place(**arguments)
     seasons = {"show": list(season)}
     for p in PLACES:
-        seasons[p["id"]] = {d: {"level": chance.choice([0, 1, 2]), "pct": 66, "dir": chance.choice([-1, 0, 1])}
-                            for d in season}
+        seasons[p["id"]] = {d: {"level": chance.choice([0, 1, 2]), "pct": 66, "dir": chance.choice([-1, 0, 1]),
+                                "edges": EDGES["lab"]} for d in season}
     if season:
         seasons["ahvenanmaa"] = {}
-        seasons["helsinki"][season[0]] = {"level": None, "pct": None, "dir": None}
+        seasons["helsinki"][season[0]] = {"level": None, "pct": None, "dir": None, "edges": None}
     return {
         "generated": TODAY,
         "updated": updated or {"register": "2026-12-23", "visits": "2026-12-23",
