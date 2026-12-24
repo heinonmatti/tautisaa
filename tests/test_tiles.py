@@ -156,6 +156,13 @@ class LabTiles(unittest.TestCase):
         stopped = self.tiles({"helsinki": lambda i: 2 if i < 52 else 50}, national=level)
         self.assertIsNone(stopped["helsinki"]["level"])
 
+    def test_an_area_is_in_fog_in_the_weeks_in_which_its_laboratories_were_silent(self):
+        two_weeks_ago = rules.add_weeks(LAST, -2)
+        both = self.tiles({"helsinki": wave, "pohjanmaa": wave}, silent={"helsinki": {two_weeks_ago, LAST}})
+        self.assertIsNone(both["helsinki"]["level"])
+        self.assertEqual([p["level"] is None for p in both["helsinki"]["weeks"]][-4:], [False, True, False, True])
+        self.assertIsNotNone(both["pohjanmaa"]["level"])
+
     def test_a_place_without_figures_is_in_fog(self):
         tile = self.tiles({})["ahvenanmaa"]
         self.assertEqual([tile[key] for key in ("level", "dir", "cases", "edges")], [None, None, None, None])
@@ -196,6 +203,32 @@ class LabTiles(unittest.TestCase):
             with self.subTest("an area", now=now):
                 found = tile("helsinki", fi=series(100, 150, peak=500), helsinki=series(50, now))
                 self.assertEqual((found["level"], found["pct"], found["record"]), (4, 100, record))
+
+
+class SilentAreas(unittest.TestCase):
+    """An area whose laboratories have stopped reporting while the rest of the country goes on."""
+
+    def silent(self, steady, everything=None):
+        return sorted(tiles.silent_areas({"helsinki": weekly(steady, n=60)},
+                                         {"helsinki": weekly(everything or steady, n=60)})["helsinki"])
+
+    def test_two_weeks_with_under_a_quarter_of_the_usual_reports(self):
+        for latest, silent in (([2, 2], [LAST]), ([3, 2], []), ([0, 10], [])):
+            with self.subTest(latest=latest):
+                self.assertEqual(self.silent(lambda i: latest[i] if i < 2 else 10), silent)
+
+    def test_findings_of_an_epidemic_are_a_sign_of_life_too(self):
+        self.assertEqual(self.silent(lambda i: 0 if i < 2 else 10, lambda i: 40 if i < 2 else 10), [])
+
+    def test_an_area_with_under_five_reports_a_week_is_not_judged(self):
+        self.assertEqual(self.silent(lambda i: 0 if i < 2 else 4), [])
+
+    def test_the_usual_week_is_the_median_of_26_weeks(self):
+        # The week before the latest counts among them with its 0. So 12 weeks of 4 and 13 of 6 make a usual week of 5.
+        self.assertEqual(self.silent(lambda i: 0 if i < 2 else 6 if 14 <= i < 27 else 4), [LAST])
+
+    def test_a_long_silence_is_seen_to_its_end(self):
+        self.assertEqual(self.silent(lambda i: 0 if i < 40 else 10), rules.weeks_back(LAST, 39))
 
 
 def open_weeks(series):

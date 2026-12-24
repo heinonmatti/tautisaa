@@ -36,13 +36,18 @@ class Sources:
     """Answers every address the build asks for; those named in `down` fail.
 
     `until` is the last week with figures, `years` the years in the cubes, and
-    `heads_until` the last year with a population. `visits_of` tells the visits
-    of a provider in a week for one diagnosis, where they are not 100.
+    `heads_until` the last year with a population. `cases_of` tells the cases
+    of a disease in a place and week, and `visits_of` the visits of a provider
+    in a week for one diagnosis, where they are not the usual ones. No health
+    centre has a figure for the pairs of diagnosis and year in `unseen`. The
+    latest wastewater was `sampled` on that day.
     """
 
     def __init__(self, down=(), register_date="23.12.2026", visits_date="23.12.2026", flu=200,
-                 until=(2026, 51), years=YEARS, heads_until=2026, visits_of=lambda provider, week: None):
-        self.down, self.flu, self.visits_of = set(down), flu, visits_of
+                 until=(2026, 51), years=YEARS, heads_until=2026, cases_of=lambda place, name, week: None,
+                 visits_of=lambda provider, week: None, unseen=(), sampled=dt.date(2026, 12, 14)):
+        self.down, self.flu, self.cases_of, self.visits_of, self.unseen = set(down), flu, cases_of, visits_of, unseen
+        self.sampled = sampled
         self.dates = {"register": register_date, "visits": visits_date}
         self.until, self.years, self.heads_until = until, years, heads_until
         self.providers = PROVIDERS
@@ -98,7 +103,8 @@ class Sources:
                     continue
                 for w in self.weeks(year):
                     n = self.flu if (year, w) >= rules.add_weeks(self.until, -1) else 20 + w % 7
-                    cells[(area, code, "m", "w%d" % w)] = str(n if area == "fi" else n // 5)
+                    given = self.cases_of(area, name, (year, w))
+                    cells[(area, code, "m", "w%d" % w)] = str((n if area == "fi" else n // 5) if given is None else given)
         return jsonstat([("hva", areas), ("nidrreportgroup", list(thl.DISEASES.values())),
                          ("measure", [("m", "Tapaukset")]), ("yearweek", weeks)], cells)
 
@@ -108,16 +114,17 @@ class Sources:
         name = next(n for n, code in ids.items() if "sairaus-%d&" % code in url)
         label = ("ICPC2: " if name.startswith("R") else "ICD10: ") + name + " Nimi"
         usual = {"all": 5400, "chain": 5000}
-        cells = {
-            (p, "d", "w%d" % w): str(self.visits_of(p, (year, w)) or usual.get(p, 100))
-            for p, _ in self.providers for w in self.weeks(year)
-        }
+        cells = {}
+        for p, _ in self.providers:
+            for w in self.weeks(year):
+                given = "" if p not in usual and (name, year) in self.unseen else self.visits_of(p, (year, w))
+                cells[(p, "d", "w%d" % w)] = str(usual.get(p, 100) if given is None else given)
         return jsonstat([("palveluntuottaja", self.providers), ("sairaus", [("d", label)]), ("viikko", weeks)], cells)
 
     def wastewater(self):
         rows = []
         for i in range(30):
-            day = (dt.date(2026, 12, 14) - dt.timedelta(weeks=i)).isoformat()
+            day = (self.sampled - dt.timedelta(weeks=i)).isoformat()
             rows += [national(day, str(3000 - 50 * i)), national(day, "7", virus="Influenssa A"),
                      row(day, "Viikinmäki", "Helsinki", "SARS-CoV-2", "Havaittiin", str(6000 - 100 * i))]
         return report(*rows)
@@ -256,6 +263,59 @@ class Building(unittest.TestCase):
         self.assertNotIn("helsinki", series["colds"])
         self.assertIn("  Helsinki: 100 % of the past year's visits, so fog", output)
 
+    # A source that runs dry although its table goes on
+
+    def day_by_day(self, name, days, **sources):
+        """(week, level) of one tile of the country; every build stands on the files of the one before."""
+        seen = []
+        for day in days:
+            date, last = "%d.%d.%d" % (day.day, day.month, day.year), rules.add_weeks(rules.week_of(day), -1)
+            made = Sources(register_date=date, visits_date=date, until=last, years={**YEARS, 2027: "3027"}, **sources)
+            latest, self.series, self.output = self.run_build(made, dt.datetime.combine(day, NOW.timetz()))
+            seen.append((latest["now"]["fi"][name]["week"], latest["now"]["fi"][name]["level"]))
+        return seen
+
+    def test_zeros_from_the_whole_register_leave_the_last_good_week_until_it_is_too_old(self):
+        def zeros(place, name, week):
+            return 0 if week >= (2026, 52) else None if week < (2026, 50) else 200 if place == "fi" else 40
+        days = [dt.date(2026, 12, 24)] + [dt.date(2027, 1, n) for n in (7, 14, 17, 18)]
+        self.assertEqual(self.day_by_day("flu", days, cases_of=zeros), [("2026-W51", 4)] * 4 + [("2026-W51", None)])
+        for name, place in (("flu", "fi"), ("rsv", "helsinki"), ("puumala", "pohjanmaa")):
+            self.assertEqual(self.series[name][place]["2026"][-1][0], 51)
+
+    def test_a_trickle_of_visits_leaves_the_last_good_week_until_it_is_too_old(self):
+        def trickle(provider, week):
+            return 20 if week >= (2027, 2) else 400 if week in ((2026, 50), (2026, 51)) else None
+        days = [dt.date(2026, 12, 24), dt.date(2027, 1, 20), dt.date(2027, 1, 27), dt.date(2027, 2, 7), dt.date(2027, 2, 8)]
+        self.assertEqual(self.day_by_day("colds", days, visits_of=trickle), [("2026-W51", 4)] * 4 + [("2026-W51", None)])
+        self.assertEqual(self.series["colds"]["fi"]["2026"][-1][0], 51)
+
+    def test_a_week_that_is_still_running_is_no_silence(self):
+        sources = Sources(until=(2026, 52), cases_of=lambda place, name, week: 0 if week == (2026, 52) else None)
+        latest, _, output = self.run_build(sources)
+        self.assertNotIn("WARNING", output)
+        self.assertEqual(latest["now"]["fi"]["flu"]["week"], "2026-W51")
+
+    def test_the_log_warns_of_a_silent_source_once_the_figures_should_be_in(self):
+        zeros = lambda place, name, week: 0 if week >= (2026, 52) else None
+        nothing = lambda provider, week: "" if week >= (2027, 2) else None
+        # Week 53 counts from 6 January and week 2 from 20 January.
+        for name, day, more, week in (("register", dt.date(2027, 1, 6), {"cases_of": zeros}, "2026-W53"),
+                                      ("visits", dt.date(2027, 1, 20), {"visits_of": nothing}, "2027-W02")):
+            with self.subTest(source=name):
+                self.day_by_day("flu", [day], **more)
+                warnings = [line for line in self.output.splitlines() if "WARNING" in line]
+                self.assertEqual(len(warnings), 1)
+                self.assertIn(f"{name} is silent", warnings[0])
+                self.assertIn(week, warnings[0])
+
+    def test_an_area_whose_laboratories_have_stopped_is_in_fog_while_the_country_goes_on(self):
+        stopped = lambda place, name, week: 0 if place == "pohjanmaa" and week >= (2026, 50) else None
+        latest, _, _ = self.run_build(Sources(cases_of=stopped))
+        self.assertIsNone(latest["now"]["pohjanmaa"]["flu"]["level"])
+        self.assertIsNone(latest["season"]["pohjanmaa"]["puumala"]["level"])
+        self.assertEqual([latest["now"][place]["flu"]["level"] for place in ("fi", "helsinki")], [4, 4])
+
     # Figures that get old
 
     def test_figures_that_are_too_old_turn_to_fog(self):
@@ -332,6 +392,36 @@ class Building(unittest.TestCase):
         latest, _, _ = self.run_build(Sources(down=["wastewater", "visits"], flu=5000))
         entry = latest["now"]["fi"]
         self.assertEqual(entry["overall"]["level"], max(entry[d]["level"] for d in ("flu", "covid", "rsv", "colds")))
+
+    def test_a_valid_answer_that_has_lost_its_latest_figures_is_a_failure(self):
+        first, first_series, _ = self.run_build(Sources())
+        for source, names, broken in (
+            ("register", ("flu", "rsv"), {"cases_of": lambda place, name, week: "" if week > (2025, 52) else None}),
+            ("register", ("flu", "rsv"), {"cases_of": lambda place, name, week: "" if week > (2026, 40) else None}),
+            ("register", ("flu", "rsv"), {"cases_of": lambda place, name, week: 0 if week > (2026, 49) else None}),
+            ("visits", ("colds",), {"visits_of": lambda provider, week: "" if week > (2026, 40) else None}),
+            ("wastewater", ("covid",), {"sampled": dt.date(2026, 9, 21)}),
+        ):
+            with self.subTest(source=source, names=names):
+                latest, series, output = self.run_build(Sources(**broken), NOW + dt.timedelta(days=1))
+                self.assertIn(f"WARNING: {source} failed", output)
+                self.assertIn("2026-W51", output)
+                self.assertEqual(series, first_series)
+                self.assertEqual([latest["now"][place][name] for place in latest["now"] for name in names],
+                                 [first["now"][place][name] for place in first["now"] for name in names])
+
+    def test_a_lasting_change_gets_through_once_the_earlier_figures_are_too_old(self):
+        self.run_build(Sources())
+        fewer = lambda place, name, week: 60 if place == "fi" else 12        # 200 and 40 in the earlier file
+        days = [dt.date(2027, 1, n) for n in (14, 17, 18)]
+        seen = self.day_by_day("flu", days, cases_of=fewer)
+        self.assertEqual([week for week, _ in seen], ["2026-W51", "2026-W51", "2027-W01"])
+
+    def test_a_single_disease_may_fall_as_it_likes(self):
+        self.run_build(Sources())
+        latest, _, output = self.run_build(Sources(cases_of=lambda place, name, week: 3 if name == "rsv" else None))
+        self.assertNotIn("WARNING", output)
+        self.assertEqual(latest["now"]["fi"]["rsv"]["cases"], 3)
 
     def test_other_sources_that_fail_on_the_first_run_leave_fog(self):
         latest, series, output = self.run_build(Sources(down=["wastewater", "visits", "maripoc"]))
@@ -410,6 +500,49 @@ class Building(unittest.TestCase):
         self.assertEqual([w["week"] for w in latest["now"]["fi"]["colds"]["weeks"]][-2:], ["2026-W51", "2027-W02"])
         self.assertEqual([week for week, _ in series["colds"]["fi"]["2026"]][-3:], [50, 51, 2])
         self.assertEqual({url.rsplit("-", 1)[1] for url in sources.asked if "?" in url}, {"3027", YEARS[2026]})
+
+    def test_a_new_year_in_which_the_rare_diagnoses_have_no_figure_yet(self):
+        sources = Sources(register_date="20.1.2027", visits_date="20.1.2027", until=(2027, 2),
+                          years={**YEARS, 2027: "3027"}, unseen=[(name, 2027) for name in thl.OTHER_RESPIRATORY])
+        latest, _, output = self.run_build(sources, NOW.replace(year=2027, month=1, day=20))
+        self.assertNotIn("WARNING", output)
+        self.assertEqual(latest["now"]["fi"]["colds"]["week"], "2027-W02")
+
+
+class StillThere(unittest.TestCase):
+    """The latest national figures of the earlier series.json, looked up in the new one."""
+
+    def check(self, earlier, made, today=dt.date(2026, 12, 24), source="register"):
+        """Both are {disease: {season: points}} for the whole country."""
+        earlier, made = ({name: {"fi": line} for name, line in series.items()} for series in (earlier, made))
+        build.check_still_there(source, made, earlier, today)
+
+    def test_the_diseases_of_a_source_are_added_up_and_half_is_enough(self):
+        earlier = {"flu": {"2026": [[50, 90.0], [51, 20.0]]}, "rsv": {"2026": [[51, 2.0]]}}
+        self.check(earlier, {"flu": {"2026": [[51, 11.0]]}, "rsv": {"2026": [[50, 1.0]]}})
+        with self.assertRaises(SourceError) as error:
+            self.check(earlier, {"flu": {"2026": [[51, 10.9]]}, "rsv": {"2026": [[50, 1.0]]}})
+        for part in ("2026-W51", "22", "10.9"):
+            self.assertIn(part, str(error.exception))
+
+    def test_a_week_that_is_too_old_is_left_aside(self):
+        # Week 2 of 2027 ended on 17 January; it is in the season that began in 2026.
+        earlier = {"flu": {"2025": [[2, 7.0]], "2026": [[51, 5.0], [2, 20.0]]}}
+        with self.assertRaises(SourceError):
+            self.check(earlier, {"flu": {"2026": [[51, 5.0]]}}, dt.date(2027, 2, 14))
+        self.check(earlier, {"flu": {"2026": [[51, 5.0]]}}, dt.date(2027, 2, 15))
+
+    def test_wastewater_and_visits_last_as_long_as_their_tiles(self):
+        for source, name, last in (("wastewater", "covid", dt.date(2027, 1, 24)), ("visits", "colds", dt.date(2027, 2, 7))):
+            with self.subTest(source=source):
+                earlier = {name: {"2026": [[51, 3000]]}}
+                with self.assertRaises(SourceError):
+                    self.check(earlier, {name: {}}, last, source)
+                self.check(earlier, {name: {}}, last + dt.timedelta(days=1), source)
+
+    def test_without_earlier_figures_there_is_nothing_to_compare(self):
+        self.check({}, {"flu": {"2026": [[51, 5.0]]}})
+        self.check({"flu": {}}, {"flu": {"2026": [[51, 5.0]]}})
 
 
 class History(unittest.TestCase):

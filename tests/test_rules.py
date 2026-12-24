@@ -33,6 +33,8 @@ class Weeks(unittest.TestCase):
         self.assertEqual(rules.season_of((2026, 26)), 2025)
         self.assertEqual(rules.season_of((2026, 53)), 2026)
         self.assertEqual(rules.season_of((2027, 1)), 2026)
+        for week in ((2026, 26), (2026, 27), (2026, 53), (2027, 1)):
+            self.assertEqual(rules.week_in(rules.season_of(week), week[1]), week)
 
     def test_steps_that_pass_over_the_holiday_weeks(self):
         self.assertEqual(rules.weeks_back((2027, 2), 3, rules.HOLIDAYS), [(2026, 50), (2026, 51), (2027, 2)])
@@ -218,6 +220,12 @@ class UsableWeek(unittest.TestCase):
         self.assertEqual(rules.usable_week(flu, dt.date(2026, 12, 22)), (2026, 50))
         self.assertEqual(rules.usable_week(flu, dt.date(2026, 12, 23)), (2026, 51))
 
+    def test_the_newest_week_whose_figures_should_be_in(self):
+        self.assertEqual(rules.newest_due(dt.date(2026, 12, 22)), (2026, 50))
+        self.assertEqual(rules.newest_due(dt.date(2026, 12, 23)), (2026, 51))
+        self.assertEqual(rules.newest_due(dt.date(2027, 1, 13)), (2027, 1))
+        self.assertEqual(rules.newest_due(dt.date(2027, 1, 13), rules.HOLIDAYS), (2026, 51))
+
     def test_a_week_that_is_under_half_of_the_one_before_is_still_arriving(self):
         covid = self.series(90, 106, 149, 186, 6)
         self.assertEqual(rules.usable_week(covid, dt.date(2026, 12, 23)), (2026, 50))
@@ -239,6 +247,49 @@ class UsableWeek(unittest.TestCase):
     def test_no_usable_week_at_all(self):
         self.assertIsNone(rules.usable_week({}, dt.date(2026, 12, 23)))
         self.assertIsNone(rules.usable_week(self.series(5), dt.date(2026, 12, 1)))
+
+
+class SilentWeeks(unittest.TestCase):
+    """A source that has stopped may go on writing zeros. They must not pass for good health."""
+
+    series = UsableWeek.series
+
+    def silent(self, *values, **more):
+        """For every week in turn, whether it is silent."""
+        found = rules.silent_weeks(self.series(*values), **more)
+        return [week in found for week in sorted(self.series(*values))]
+
+    def test_a_week_under_a_quarter_of_the_usual_week_is_silent(self):
+        self.assertEqual(self.silent(*[100] * 8, 24), [False] * 8 + [True])
+        self.assertEqual(self.silent(*[100] * 8, 25), [False] * 9)
+
+    def test_the_usual_week_moves_with_the_season(self):
+        # From 1000 to 14 in twenty weeks, a fifth less every week.
+        falling = [int(1000 * 0.8 ** i) for i in range(20)]
+        self.assertEqual(self.silent(*falling), [False] * 20)
+        self.assertEqual(self.silent(*falling, weeks=26), [False] * 12 + [True] * 8)
+
+    def test_a_single_odd_week_is_not_the_usual_one(self):
+        self.assertEqual(self.silent(*[100] * 7, 900, 30), [False] * 9)
+
+    def test_a_long_silence_does_not_become_the_usual(self):
+        self.assertEqual(self.silent(*[100] * 8, *[0] * 30, 90), [False] * 8 + [True] * 30 + [False])
+
+    def test_nothing_at_all_is_silence_even_when_no_better_week_is_known(self):
+        # Two years later the good weeks are no longer in the answers.
+        self.assertEqual(self.silent(*[0] * 60), [True] * 60)
+        self.assertEqual(self.silent(0, 3, 90, 100), [True, False, False, False])
+
+    def test_a_usual_week_that_is_too_small_says_nothing(self):
+        self.assertEqual(self.silent(*[9] * 8, 0, least=10), [False] * 9)
+        self.assertEqual(self.silent(*[10] * 8, 0, least=10), [False] * 8 + [True])
+
+    def test_everything_reported_is_weighed_against_the_steady_part(self):
+        steady = self.series(*[20] * 8, 0, 0)
+        for latest, silent in ((4, True), (5, False)):
+            with self.subTest(latest=latest):
+                reported = self.series(*[50] * 8, latest, latest)
+                self.assertEqual(rules.silent_weeks(steady, reported), {(2026, 50), (2026, 51)} if silent else set())
 
 
 class RunningMeans(unittest.TestCase):

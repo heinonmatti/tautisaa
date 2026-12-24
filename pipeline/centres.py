@@ -17,28 +17,71 @@ import thl
 
 WEEKS = 8               # the latest usable ones, against the same weeks a year earlier
 JUDGED_FROM = 20        # visits a week in either period; smaller ones vary by chance
-STEADY = (60, 167)      # per cent of the median ratio; outside these the reporting has changed
 MOST = 0.5              # with more of its visits left out, an area is in fog
+
+# A centre's ratio of the visits now to those a year earlier, in per cent of the median centre's ratio.
+CHANGED = (60, 167)     # outside these the reporting has clearly changed
+STEADY = (64, 156)      # inside these it clearly has not; between the two the week before decides
+AT_ONCE = (57, 175)     # the newest week is not settled yet, so alone it counts only outside these
+MEMORY = 52             # usable weeks; a clear verdict lasts so long
 
 
 def _total(series, weeks):
     return sum(series.get(week, 0) for week in weeks)
 
 
-def left_out(visits, last):
-    """{provider: (visits a year earlier, visits now)} of those that have clearly changed."""
+def _inside(share, limits):
+    return limits[0] <= share <= limits[1]
+
+
+def _compare(visits, last):
+    """{provider: (visits a year earlier, visits now)}, over the usable weeks up to `last`."""
     now = rules.weeks_back(last, WEEKS, rules.HOLIDAYS)
     earlier = [(year - 1, week) for year, week in now]
-    pairs = {provider: (_total(series, earlier), _total(series, now)) for provider, series in visits.items()}
+    return {provider: (_total(series, earlier), _total(series, now)) for provider, series in visits.items()}
+
+
+def _shares(pairs):
+    """{provider: its ratio in per cent of the median one}, for the centres that can be judged.
+
+    Small ones cannot. One without a visit in either period closed over a year
+    ago and stands at 100, no change: the centre that took over its patients
+    counts by now, so the past needs the visits of the closed one.
+    """
+    shares = {provider: 100 for provider, pair in pairs.items() if not any(pair)}
     ratios = {
         provider: Fraction(after, before) if before else math.inf
         for provider, (before, after) in pairs.items() if max(before, after) >= JUDGED_FROM * WEEKS
     }
-    median = statistics.median(ratios.values()) if ratios else None
-    lowest, highest = STEADY
+    median = statistics.median(ratios.values()) if ratios else 0
+    if median:
+        shares |= {provider: 100 * ratio / median if ratio < math.inf else ratio for provider, ratio in ratios.items()}
+    return shares
+
+
+def _verdict(shares):
+    """True when the reporting of a centre has changed, by the last clear one of its weeks, the newest first."""
+    for share in shares:
+        if not _inside(share, CHANGED):
+            return True
+        if _inside(share, STEADY):
+            return False
+    return False
+
+
+def left_out(visits, last):
+    """{provider: (visits a year earlier, visits now)} of those that have clearly changed.
+
+    The last clear verdict stands. Otherwise a centre near a limit would go in
+    and out with every correction of the figures, and its area with it.
+    """
+    newest, *settled = reversed(rules.weeks_back(last, 1 + MEMORY, rules.HOLIDAYS))
+    pairs = _compare(visits, newest)
+    now, before = _shares(pairs), [_shares(_compare(visits, week)) for week in settled]
     return {
-        provider: pairs[provider] for provider, ratio in ratios.items()
-        if ratio == math.inf or 100 * ratio < lowest * median or 100 * ratio > highest * median
+        provider: pair for provider, pair in pairs.items()
+        if provider in now and not _inside(now[provider], AT_ONCE)
+        or _verdict(shares[provider] for shares in before if provider in shares)
     }
 
 

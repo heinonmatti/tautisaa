@@ -11,6 +11,8 @@ from errors import SourceError
 
 FEW_CASES = ((3, 1), (10, 2))       # under so many in two weeks the level is at most this
 FEW_VISITS = 5                      # in a week; under this there is fog
+FEW_REPORTS = 5                     # in a usual week; an area with fewer cannot be called silent, for they vary by chance
+HALF_A_YEAR = 26                    # weeks, for the usual week of an area
 PLANT_SILENT = dt.timedelta(days=14)
 
 # Infections that the measures against covid held down in 2020-2022.
@@ -130,15 +132,26 @@ def _weekly_tiles(counts, heads, last, places, basis, window, guard, leave_out=N
     return result
 
 
-def lab(counts, heads, updated, places, leave_out=None, edges=rules.LEVEL_EDGES):
-    """Tiles of a disease that laboratories report."""
+def silent_areas(steady, everything):
+    """{place: the weeks in which its laboratories had stopped}, from the two parts of thl.read_sign_of_life.
+
+    All that came in over two weeks is weighed against the usual week of the steady groups.
+    """
+    return {
+        place: rules.silent_weeks(series, rules.running_means(everything[place]), HALF_A_YEAR, FEW_REPORTS)
+        for place, series in steady.items()
+    }
+
+
+def lab(counts, heads, updated, places, leave_out=None, edges=rules.LEVEL_EDGES, silent=None):
+    """Tiles of a disease that laboratories report. `silent` is {place: weeks} as from silent_areas."""
     last = _usable(counts, updated)
     rates = {place: per_100k(series, heads[place]) for place, series in counts.items()}
     year = rules.weeks_back(last, 52)
     incidence = {place: _total(series, year) for place, series in rates.items()}
 
     def guard(place, week, level):
-        if rules.too_little_testing(incidence[place], incidence["fi"]):
+        if week in (silent or {}).get(place, ()) or rules.too_little_testing(incidence[place], incidence["fi"]):
             return None
         cases = _total(counts[place], rules.weeks_back(week, 2))
         return min([level] + [most for few, most in FEW_CASES if cases < few])
@@ -212,12 +225,12 @@ def wastewater(samples, places):
     return result
 
 
-def season(diseases, heads, updated, places):
+def season(diseases, heads, updated, places, silent=None):
     """The seasonal diseases that are in season now, for every place."""
     result = {"show": [], **{place["id"]: {} for place in places}}
     for name, counts in diseases.items():
         leave_out = rules.pandemic if name in HELD_DOWN else None
-        found = lab(counts, heads, updated, places, leave_out)
+        found = lab(counts, heads, updated, places, leave_out, silent=silent)
         last = _usable(counts, updated)
         national = _until(counts["fi"], last)
         four = rules.running_means(national, size=4)

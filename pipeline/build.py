@@ -5,7 +5,8 @@
 
 DESIGN.md holds the rules and the contract of the two files. When a source
 fails, its last good values stay, with their old date, and the build goes on;
-values that get too old turn to fog. Only a register that fails before there is
+values that get too old turn to fog. An answer that is valid but has lost its
+latest figures counts as a failure. Only a register that fails before there is
 any file stops the build.
 """
 
@@ -36,6 +37,7 @@ DATA = ROOT / "site" / "data"
 TILES = {"flu": "lab", "covid": "wastewater", "rsv": "lab", "colds": "visits"}
 SEASONAL = ("norovirus", "lyme", "tbe", "puumala", "pertussis")
 SERIES = {"register": ("flu", "rsv") + SEASONAL, "visits": ("colds",), "wastewater": ("covid",)}
+BASIS = {"register": "lab", "visits": "visits", "wastewater": "wastewater"}
 SOURCES = ("register", "visits", "wastewater", "maripoc")
 FIRST_YEAR = {"register": 2018, "visits": 2023}     # colds before 2023 lack many providers
 SETTLED = dt.timedelta(days=90)                     # a year is stored this long after its end
@@ -88,13 +90,17 @@ def _add(total, part):
 
 
 def _register_years(fetch, ids, years, places):
-    """{year: {"figures": {disease: {place: {week: cases}}}, "population": {place: people}}}"""
+    """{year: {"figures": {disease: {place: {week: cases}}}, "population": {place: people}, "life": ...}}
+
+    For "life" see thl.read_sign_of_life.
+    """
     urls = [url for year in years for url in (thl.cases_url(ids[year]), thl.population_url(ids[year]))]
     answers = [_json(answer) for answer in web.fetch_all(fetch, urls)]
     return {
         year: {
             "figures": thl.read_cases(answers[2 * i], year, places),
             "population": thl.read_population(answers[2 * i + 1], year, places),
+            "life": thl.read_sign_of_life(answers[2 * i], year, places),
         }
         for i, year in enumerate(years)
     }
@@ -132,7 +138,11 @@ def fetch_register(fetch, today, places, folder):
                 cases.setdefault(name, {}).setdefault(place, {}).update(series)
         for place, people in found["population"].items():
             heads.setdefault(place, {})[year] = people
-    return updated, cases, heads
+    steady, everything = {}, {}
+    for year in live:
+        for total, part in zip((steady, everything), fresh[year]["life"]):
+            _add(total, part)
+    return updated, cases, heads, steady, everything
 
 
 def fetch_visits(fetch, today, places, folder):
@@ -165,16 +175,34 @@ def fetch_chart(fetch):
 
 # Making the parts of the two files
 
+def _silent(source, national, updated, skip=()):
+    """The weeks in which a source was silent. The log warns when the newest week that should be in is one of them."""
+    silent, due = rules.silent_weeks(national), rules.newest_due(updated, skip)
+    if due in silent or due not in national:
+        warn(f"{source} is silent: it holds next to nothing for {rules.week_id(due)}, so the last good week stands")
+    return silent
+
+
+def _without(weeks, counts):
+    """The same series without these weeks: what a silent source writes is no figure, not even zero."""
+    return {
+        name: {week: count for week, count in series.items() if week not in weeks} for name, series in counts.items()
+    }
+
+
 def make_register(found, places):
-    updated, cases, heads = found
+    updated, cases, heads, steady, everything = found
+    silent = _silent("register", steady["fi"], updated)
+    cases = {name: _without(silent, by_place) for name, by_place in cases.items()}
+    areas = tiles.silent_areas(_without(silent, steady), _without(silent, everything))
     return {
         "updated": updated.isoformat(),
         "heads": heads,
         "tiles": {
-            name: tiles.lab(cases[name], heads, updated, places, rules.pandemic, rules.edges_of(name))
+            name: tiles.lab(cases[name], heads, updated, places, rules.pandemic, rules.edges_of(name), areas)
             for name in ("flu", "rsv")
         },
-        "season": tiles.season({name: cases[name] for name in SEASONAL}, heads, updated, places),
+        "season": tiles.season({name: cases[name] for name in SEASONAL}, heads, updated, places, areas),
         "series": {name: tiles.weekly_series(cases[name], heads, updated) for name in SERIES["register"]},
     }
 
@@ -195,6 +223,8 @@ def _tell_left_out(changed, shares, places):
 
 def make_visits(found, places, heads):
     updated, colds, respiratory = found
+    silent = _silent("visits", centres.by_area(colds, places)["fi"], updated, rules.HOLIDAYS)
+    colds, respiratory = _without(silent, colds), _without(silent, respiratory)
     last = rules.usable_week(centres.by_area(colds, places)["fi"], updated)
     if last is None:
         raise SourceError("no usable week of visits")
@@ -248,6 +278,31 @@ def write(path, content):
     os.replace(draft, path)
 
 
+def _by_week(line):
+    """{week: figure} from one line of series.json."""
+    return {rules.week_in(int(season), number): figure for season, points in line.items() for number, figure in points}
+
+
+def check_still_there(source, made, earlier, today):
+    """Raises an error when the latest national figures of the earlier file have gone, or have lost over half.
+
+    An answer can be valid and yet hold nothing. The diseases of a source are
+    added up, because the figures of a rare one alone halve by chance. Weeks
+    that are too old by now are left aside, so that a lasting change of the
+    source gets through once the earlier figures have turned to fog.
+    """
+    weeks, before, now = [], 0, 0
+    for name in SERIES.get(source, ()):
+        old, new = (_by_week(series.get(name, {}).get("fi", {})) for series in (earlier, made))
+        week = max(old, default=None)
+        if week and not rules.too_old(week, today, BASIS[source]):
+            weeks.append(week)
+            before += old[week]
+            now += new.get(week, 0)
+    if 2 * now < before:
+        raise SourceError(f"its figures for {rules.week_id(max(weeks))} have fallen from {before:g} to {now:g}")
+
+
 def build(fetch, now, places, data=DATA, folder=HISTORY):
     today = now.date()
     latest, series = read_earlier(data / "latest.json"), read_earlier(data / "series.json")
@@ -256,7 +311,9 @@ def build(fetch, now, places, data=DATA, folder=HISTORY):
 
     def attempt(name, work):
         try:
-            return work()
+            part = work()
+            check_still_there(name, part.get("series", {}), series, today)
+            return part
         except Exception as error:      # one source must not take the others down
             warn(f"{name} failed, so its last good values stay: {type(error).__name__}: {error}")
             return None

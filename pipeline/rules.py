@@ -7,6 +7,7 @@ sources.
 
 import datetime as dt
 import math
+import statistics
 from bisect import bisect_left
 from collections import namedtuple
 from functools import lru_cache
@@ -18,6 +19,8 @@ SEASON_EDGE = 60                    # per cent, for the four-week mean
 NOISE = 1.64                        # times the root of the two counts together
 DAYS_TO_ARRIVE = 3                  # a week counts this long after it ends
 MOST_STEPS_BACK = 2                 # weeks, when results are still arriving
+SILENT = 4                          # a week with under one in so many of the usual reports is no week at all
+USUAL_WEEKS = 8                     # the latest ones, for the usual number of reports
 STRIP = 10                          # icons in the strip of past weeks
 PANDEMIC = ((2020, 12), (2022, 35))
 HOLIDAYS = frozenset({52, 53, 1})   # health centres are closed, so visits say little
@@ -60,6 +63,11 @@ def week_from_id(text):
 def season_of(week):
     """The year in which the season of this week started; it starts in week 27."""
     return week[0] if week[1] >= 27 else week[0] - 1
+
+
+def week_in(season, number):
+    """The week with this number in the season that started in that year."""
+    return (season if number >= 27 else season + 1), number
 
 
 def weeks_back(last, n, skip=()):
@@ -158,6 +166,31 @@ def full_winters(days):
 
 # Which weeks count
 
+def silent_weeks(steady, reported=None, weeks=USUAL_WEEKS, least=1):
+    """The weeks in which a source had stopped, although its table went on: under a quarter of the usual week.
+
+    `steady` is what the source finds at an even rate, and its median over the
+    latest `weeks` weeks that were not silent themselves is the usual week.
+    With a usual week under `least` nothing is said, because small counts vary
+    by chance. `reported` is what is weighed against it, `steady` itself if
+    not given. Until a usual week is known, a single case is a sign of life.
+    """
+    reported = steady if reported is None else reported
+    silent, heard = set(), []
+    for week in sorted(reported):
+        usual = statistics.median(heard[-weeks:] or [1])
+        if usual >= least and SILENT * reported[week] < usual:
+            silent.add(week)
+        else:
+            heard.append(steady[week])
+    return silent
+
+
+def newest_due(updated, skip=()):
+    """The newest week whose figures should be in: it ended at least three days ago. `skip` is as in weeks_back."""
+    return weeks_back(week_of(updated - dt.timedelta(days=DAYS_TO_ARRIVE + 6)), 1, skip)[0]
+
+
 def usable_week(national, updated):
     """The newest week whose figures can be trusted, or None.
 
@@ -165,10 +198,8 @@ def usable_week(national, updated):
     week before, results are still arriving and the week is passed over, at
     most twice.
     """
-    weeks = [
-        week for week in sorted(national)
-        if national[week] is not None and last_day(week) + dt.timedelta(days=DAYS_TO_ARRIVE) <= updated
-    ]
+    due = newest_due(updated)
+    weeks = [week for week in sorted(national) if national[week] is not None and week <= due]
     if not weeks:
         return None
     newest = len(weeks) - 1

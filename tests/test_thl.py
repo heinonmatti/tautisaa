@@ -51,6 +51,26 @@ class RegisterCases(unittest.TestCase):
             thl.read_cases(register({}, groups=groups), 2026, PLACES)
 
 
+class RegisterSignOfLife(unittest.TestCase):
+    FLU, CHLAMYDIA, GONORRHOEA = ("877719", "Influenssa"), ("877768", "Klamydia"), ("877812", "Tippuri")
+
+    def test_the_steady_groups_and_all_groups_by_place_and_week(self):
+        # Two of the steady groups are in this answer; they are judged without the others.
+        cells = {("a0", "877719", "m", "w1"): "1129", ("a0", "877768", "m", "w1"): "240", ("a0", "877812", "m", "w1"): "40",
+                 ("a0", "877768", "m", "y"): "11452", ("a3", "877719", "m", "w2"): "70", ("a3", "877768", "m", "w2"): "9"}
+        answer = register(cells, groups=[self.FLU, self.CHLAMYDIA, self.GONORRHOEA])
+        steady, everything = thl.read_sign_of_life(answer, 2026, PLACES)
+        self.assertEqual(steady["fi"], {(2026, 1): 280, (2026, 2): 0})
+        self.assertEqual(everything["fi"], {(2026, 1): 1409, (2026, 2): 0})
+        self.assertEqual(steady["helsinki"], {(2026, 1): 0, (2026, 2): 9})
+        self.assertEqual(everything["helsinki"], {(2026, 1): 0, (2026, 2): 79})
+        self.assertEqual(set(steady), {place["id"] for place in PLACES})
+
+    def test_an_answer_without_any_steady_group_is_an_error(self):
+        with self.assertRaises(SourceError):
+            thl.read_sign_of_life(register({}, groups=[self.FLU]), 2026, PLACES)
+
+
 class Population(unittest.TestCase):
     def test_population_by_place(self):
         flu = thl.DISEASES["flu"][0]
@@ -71,9 +91,10 @@ class Visits(unittest.TestCase):
     ]
     WEEKS = [("w1", "01"), ("w2", "02"), ("y", "2026")]
 
-    def answer(self, cells, weeks=None, diagnosis="ICD10: J00-J06 Ylähengitysteiden akuutit infektiot"):
+    def answer(self, cells, weeks=None, diagnosis="ICD10: J00-J06 Ylähengitysteiden akuutit infektiot", providers=None):
         return jsonstat(
-            [("palveluntuottaja", self.PROVIDERS), ("sairaus", [("d", diagnosis)]), ("viikko", weeks or self.WEEKS)],
+            [("palveluntuottaja", providers or self.PROVIDERS), ("sairaus", [("d", diagnosis)]),
+             ("viikko", weeks or self.WEEKS)],
             {(p, "d", w): cell for (p, w), cell in cells.items()},
         )
 
@@ -103,8 +124,16 @@ class Visits(unittest.TestCase):
 
     def test_an_answer_without_any_area_is_an_error(self):
         # If THL renames its rows, the country must not turn into zero.
+        nameless = [("p1", "Terveydenhuolto (90763)"), ("p6", "Yksityinen Oy (1)"), ("p0", "Kaikki palveluntuottajat")]
+        cells = {(p, "w1"): "500" for p, _ in nameless}
         with self.assertRaises(SourceError):
-            thl.read_visits(self.answer({("p6", "w1"): "500", ("p0", "w1"): "500"}), 2026, "J00-J06", PLACES)
+            thl.read_visits(self.answer(cells, providers=nameless), 2026, "J00-J06", PLACES)
+
+    def test_areas_without_any_figure_are_no_error(self):
+        # In the first weeks of a year no health centre has five visits for a rare diagnosis yet.
+        self.assertEqual(thl.read_visits(self.answer({}), 2026, "J00-J06", PLACES), {})
+        only_others = self.answer({("p6", "w1"): "500", ("p0", "w1"): "500"})
+        self.assertEqual(thl.read_visits(only_others, 2026, "J00-J06", PLACES), {})
 
     def test_the_wrong_diagnosis_is_an_error(self):
         with self.assertRaises(SourceError):

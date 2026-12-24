@@ -28,6 +28,15 @@ DISEASES = {
 }
 ALL_AREAS, ALL_DISEASES, CASES, POPULATION = 841988, 878152, 877837, 433796
 
+# Groups that winter epidemics do not move. Their sum is much the same from week to week, so it shows that the
+# register is alive.
+STEADY = {
+    "877768": "chlamydia", "877812": "gonorrhoea", "878135": "campylobacter", "1201804": "salmonella",
+    "877725": "yersinia", "878114": "EHEC", "878249": "cryptosporidium", "878191": "pneumococcus",
+    "877821": "enterovirus", "877752": "norovirus", "878234": "Lyme disease", "877795": "Puumala virus",
+    "877823": "tick-borne encephalitis",
+}
+
 # Diagnosis: its code in Avohilmo. The first two are colds.
 COLDS = {"J00-J06": 418825, "R74": 418837}
 OTHER_RESPIRATORY = {"R80": 418831, "J10": 418839, "J11": 418830}
@@ -141,6 +150,26 @@ def read_cases(answer, year, places):
     return result
 
 
+def read_sign_of_life(answer, year, places):
+    """({place: {week: cases}} of the steady groups together, the same of all groups together).
+
+    An empty cell counts as none here: a register that says nothing is what is looked for.
+    """
+    cube, measure, weeks, areas = _register(answer, year, places, "Tapaukset")
+    groups = [code for code, _ in cube.members("nidrreportgroup")]
+    steady = [code for code in groups if code in STEADY]
+    if not steady:
+        raise SourceError("the register holds none of the groups that show it to be alive")
+
+    def together(codes, area, column):
+        return sum(cube.cell(hva=area, nidrreportgroup=code, measure=measure, yearweek=column) or 0 for code in codes)
+
+    return tuple(
+        {place: {week: together(codes, area, column) for column, week in weeks.items()} for place, area in areas.items()}
+        for codes in (steady, groups)
+    )
+
+
 def read_population(answer, year, places):
     """{place: people}. A place without a figure is left out."""
     cube, measure, _, areas = _register(answer, year, places, "Väestö")
@@ -172,7 +201,8 @@ def provider_number(provider):
 def read_visits(answer, year, diagnosis, places):
     """{provider: {week: visits}} for one diagnosis, public providers only.
 
-    THL leaves counts under five empty; they are not in the result.
+    THL lists every provider but leaves counts under five empty; those are not
+    in the result. So a rare diagnosis may have no figure at all early in a year.
     """
     cube = Cube(answer)
     pinned = [label for _, label in cube.members("sairaus")]
@@ -180,16 +210,16 @@ def read_visits(answer, year, diagnosis, places):
         raise SourceError(f"the diagnosis is {pinned}, not {diagnosis}")
     code = cube.members("sairaus")[0][0]
     weeks = _weeks(cube, "viikko", year, r"(\d{2})", str(year))
-    result = {}
-    for provider, label in cube.members("palveluntuottaja"):
-        if area_of(label, places):
-            cells = {
-                week: cube.cell(palveluntuottaja=provider, sairaus=code, viikko=column)
-                for column, week in weeks.items()
-            }
-            cells = {week: cell for week, cell in cells.items() if cell}
-            if cells:
-                result[label] = cells
-    if not result:
+    public = [(provider, label) for provider, label in cube.members("palveluntuottaja") if area_of(label, places)]
+    if not public:
         raise SourceError(f"no provider carries the name of an area in {year}")
+    result = {}
+    for provider, label in public:
+        cells = {
+            week: cube.cell(palveluntuottaja=provider, sairaus=code, viikko=column)
+            for column, week in weeks.items()
+        }
+        cells = {week: cell for week, cell in cells.items() if cell}
+        if cells:
+            result[label] = cells
     return result

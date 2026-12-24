@@ -48,6 +48,9 @@ class LeftOut(unittest.TestCase):
         self.assertEqual(self.left_out(100, 66, others=(100, 40)), {})
         self.assertIn(COAST, self.left_out(100, 67, others=(100, 40)))
 
+    def test_when_every_centre_has_stopped_there_is_nothing_to_compare_with(self):
+        self.assertEqual(self.left_out(100, 0, others=(100, 0)), {})
+
     def test_a_small_centre_is_not_judged(self):
         self.assertEqual(self.left_out(5, 19), {})
         self.assertIn(COAST, self.left_out(5, 20))
@@ -70,6 +73,60 @@ class LeftOut(unittest.TestCase):
         self.assertEqual(centres.left_out(visits, last), {})
         visits[COAST][(2026, 45)] = 3000
         self.assertIn(COAST, centres.left_out(visits, last))
+
+
+class LastClearVerdict(unittest.TestCase):
+    """A centre near a limit must not go in and out from one night to the next."""
+
+    def visits(self, coast):
+        """The coast beside five steady centres; `coast` gives its latest weeks, and before them it had 100 visits."""
+        weeks = rules.weeks_back(LAST, len(coast), rules.HOLIDAYS)
+        return {**{SOUTH % i: yearly(100, 100) for i in range(5)}, COAST: {**yearly(100, 100), **dict(zip(weeks, coast))}}
+
+    def test_near_a_limit_the_newest_week_decides_only_when_it_is_no_longer_the_newest(self):
+        for count in (58, 170):
+            with self.subTest(count=count):
+                visits = self.visits([count] * 9)
+                self.assertEqual(centres.left_out(visits, rules.add_weeks(LAST, -1)), {})
+                self.assertEqual(centres.left_out(visits, LAST), {COAST: (800, 8 * count)})
+
+    def test_far_beyond_a_limit_the_newest_week_is_enough(self):
+        for count, out in ((56, True), (57, False), (175, False), (176, True)):
+            with self.subTest(count=count):
+                self.assertEqual(COAST in centres.left_out(self.visits([count] * 8), LAST), out)
+
+    def test_a_centre_comes_back_when_it_is_clearly_steady_again(self):
+        for changed, count, out in ((200, 157, True), (200, 156, False), (50, 63, True), (50, 64, False)):
+            with self.subTest(changed=changed, count=count):
+                visits = self.visits([changed] * 8 + [count] * 9)
+                self.assertEqual(centres.left_out(visits, LAST), {COAST: (800, 8 * count)} if out else {})
+
+    def test_the_newest_week_alone_does_not_bring_it_back(self):
+        self.assertIn(COAST, centres.left_out(self.visits([200] * 8 + [156] * 8), LAST))
+
+    def test_a_verdict_stands_for_52_usable_weeks(self):
+        # The coast grows by 60 per cent a year, which is no clear verdict. One busier week makes it a change for as
+        # long as that is among the latest eight; a year later the same week was as much busier.
+        for ago, out in ((59, True), (60, False)):
+            with self.subTest(ago=ago):
+                year, week = rules.weeks_back(LAST, ago + 1, rules.HOLIDAYS)[0]
+                coast = {rules.add_weeks(LAST, -i): (256, 160, 100)[i // 52] for i in range(156)}
+                visits = {**self.visits([]), COAST: {**coast, (year, week): 240, (year + 1, week): 384}}
+                self.assertEqual(COAST in centres.left_out(visits, LAST), out)
+
+    def test_a_closed_centre_counts_in_the_past_again_when_the_year_earlier_weeks_are_empty_too(self):
+        # The latest settled week is week 50, and the first of its eight weeks is week 43.
+        for last_open, out in (((2025, 43), True), ((2025, 42), False)):
+            with self.subTest(last_open=last_open):
+                coast = {week: 100 for week in yearly(0, 0) if week <= last_open}
+                self.assertEqual(centres.left_out({**self.visits([]), COAST: coast}, LAST), {COAST: (0, 0)} if out else {})
+
+    def test_a_week_with_too_few_visits_gives_no_verdict(self):
+        # Busy from spring to autumn, and then few visits: once as few as ever, once at a centre that is new.
+        for earlier, pair in ((10, (80, 80)), (0, (0, 80))):
+            with self.subTest(earlier=earlier):
+                coast = {rules.add_weeks(LAST, -i): 10 if i < 12 else 30 if i < 40 else earlier for i in range(156)}
+                self.assertEqual(centres.left_out({**self.visits([]), COAST: coast}, LAST), {COAST: pair})
 
 
 class ByArea(unittest.TestCase):
