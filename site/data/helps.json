@@ -1,5 +1,9 @@
 {
  "flu": {
+  "what": {
+   "fi": "Vain laboratoriossa todetut tapaukset. Ilman testiä sairastettu influenssa ei näy luvuissa.",
+   "en": "Only cases confirmed in a laboratory. Flu that was never tested is not counted."
+  },
   "items": [
    {
     "icon": "vaccine",
@@ -36,6 +40,10 @@
     {
      "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
      "name": "ECDC (englanniksi)"
+    },
+    {
+     "url": "https://thl.fi/data-ja-tilastot/infektiotaudit/hengitystieinfektiot",
+     "name": "THL: hengitystieinfektiot"
     }
    ],
    "en": [
@@ -46,11 +54,19 @@
     {
      "url": "https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures",
      "name": "ECDC on masks"
+    },
+    {
+     "url": "https://thl.fi/en/data-and-statistics/infectious-diseases/respiratory-infections",
+     "name": "THL on respiratory infections"
     }
    ]
   }
  },
  "covid": {
+  "what": {
+   "fi": "Koronaviruksen määrä jätevedessä. Se kertoo, kuinka paljon virusta on liikkeellä.",
+   "en": "The amount of coronavirus in wastewater. It shows how much virus is going around."
+  },
   "items": [
    {
     "icon": "vaccine",
@@ -87,6 +103,10 @@
     {
      "url": "https://www.ecdc.europa.eu/en/news-events/ecdc-urges-preventive-measures-flu-and-other-respiratory-viruses-spread-across-europe",
      "name": "ECDC (englanniksi)"
+    },
+    {
+     "url": "https://thl.fi/data-ja-tilastot/infektiotaudit/hengitystieinfektiot",
+     "name": "THL: hengitystieinfektiot"
     }
    ],
    "en": [
@@ -97,11 +117,19 @@
     {
      "url": "https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures",
      "name": "ECDC on masks"
+    },
+    {
+     "url": "https://thl.fi/en/data-and-statistics/infectious-diseases/respiratory-infections",
+     "name": "THL on respiratory infections"
     }
    ]
   }
  },
  "rsv": {
+  "what": {
+   "fi": "RS-virus aiheuttaa hengitystieinfektioita, jotka voivat olla vakavia vauvoille ja iäkkäille.",
+   "en": "RS virus causes respiratory infections, which can be serious for babies and older people."
+  },
   "items": [
    {
     "icon": "vaccine",
@@ -144,6 +172,10 @@
   }
  },
  "colds": {
+  "what": {
+   "fi": "Terveysasemakäynnit flunssan tai muun ylähengitystieinfektion takia. Todettu influenssa ja korona eivät ole mukana.",
+   "en": "Health centre visits for colds and similar infections. Diagnosed flu and covid are excluded."
+  },
   "items": [
    {
     "icon": "wash",
@@ -170,17 +202,29 @@
     {
      "url": "https://www.ecdc.europa.eu/en/news-events/protect-yourself-and-others-during-cold-season",
      "name": "ECDC (englanniksi)"
+    },
+    {
+     "url": "https://thl.fi/data-ja-tilastot/infektiotaudit/hengitystieinfektiot",
+     "name": "THL: hengitystieinfektiot"
     }
    ],
    "en": [
     {
      "url": "https://www.ecdc.europa.eu/en/news-events/protect-yourself-and-others-during-cold-season",
      "name": "ECDC"
+    },
+    {
+     "url": "https://thl.fi/en/data-and-statistics/infectious-diseases/respiratory-infections",
+     "name": "THL on respiratory infections"
     }
    ]
   }
  },
  "norovirus": {
+  "what": {
+   "fi": "Herkästi tarttuva vatsatauti, joka aiheuttaa oksennuksia ja ripulia.",
+   "en": "A very contagious stomach bug that causes vomiting and diarrhoea."
+  },
   "items": [
    {
     "icon": "wash",
@@ -209,11 +253,19 @@
     {
      "url": "https://www.cdc.gov/norovirus/prevention/index.html",
      "name": "CDC"
+    },
+    {
+     "url": "https://www.cdc.gov/norovirus/about/index.html",
+     "name": "CDC on norovirus"
     }
    ]
   }
  },
  "lyme": {
+  "what": {
+   "fi": "Punkin levittämä bakteeritauti. Merkki on usein laajeneva ihottuma. Hoidetaan antibiootilla.",
+   "en": "A bacterial disease spread by ticks, often with a growing rash. Antibiotics treat it."
+  },
   "items": [
    {
     "icon": "tickcheck",
@@ -251,6 +303,10 @@
   }
  },
  "tbe": {
+  "what": {
+   "fi": "Punkin levittämä virustauti, joka voi aiheuttaa aivotulehduksen.",
+   "en": "A virus disease spread by ticks. It can cause inflammation of the brain."
+  },
   "items": [
    {
     "icon": "vaccine",
@@ -284,6 +340,10 @@
   }
  },
  "puumala": {
+  "what": {
+   "fi": "Virustauti, jota levittävät vain metsämyyrät. Tarttuu, kun hengittää pölyä, jossa on myyrän jätöksiä.",
+   "en": "A virus spread only by bank voles, breathed in with dust from their droppings."
+  },
   "items": [
    {
     "icon": "home",
@@ -292,13 +352,13 @@
    },
    {
     "icon": "respirator",
-    "fi": "FFP3 pölytöissä",
-    "en": "FFP3 for dust"
+    "fi": "FFP3-maski pölytöissä",
+    "en": "FFP3 dust mask"
    },
    {
     "icon": "wetdust",
-    "fi": "Pyyhi kostealla",
-    "en": "Wipe wet"
+    "fi": "Pyyhi jätökset kostealla",
+    "en": "Damp-wipe droppings"
    }
   ],
   "sources": {
@@ -314,8 +374,8 @@
    ],
    "en": [
     {
-     "url": "https://thl.fi/ajankohtaista/kampanjat/kesaterveys/suojaudu-taudeilta-kesallakin",
-     "name": "THL (in Finnish)"
+     "url": "https://thl.fi/en/what-s-new/campaigns/summer-health/stay-protected-during-the-summer",
+     "name": "THL"
     },
     {
      "url": "https://blogi.thl.fi/mokkikaudelle-myyrakuumeelta-suojautuen-tehokas-hengityssuojain-ehkaisee-tartuntoja/",
@@ -325,6 +385,10 @@
   }
  },
  "pertussis": {
+  "what": {
+   "fi": "Bakteerin aiheuttama voimakas, puuskittainen yskä. Pienille vauvoille hengenvaarallinen.",
+   "en": "A bacterial disease with violent coughing fits. Life-threatening for small babies."
+  },
   "items": [
    {
     "icon": "vaccine",

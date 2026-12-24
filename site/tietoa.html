@@ -35,55 +35,77 @@
 
 <article data-only="fi" lang="fi">
   <h1>Tietoa</h1>
-  <p class="lead">Tautisää näyttää Suomen tautitilanteen samaan tapaan kuin sääsivu näyttää sään. Mitä synkempi taivas, sitä enemmän tautia on liikkeellä.</p>
+  <p class="lead">Tautisää näyttää Suomen tautitilanteen samaan tapaan kuin sääsivu näyttää sään. Mitä synkempi taivas, sitä enemmän tautia on tavalliseen verrattuna.</p>
   <p>Näet tilanteen nyt, sen suunnan ja viime viikot. Ennustetta ei ole.</p>
-  <p>Tämä on luonnos. Suurin osa luvuista tulee THL:ltä, mutta sivu ei ole THL:n eikä minkään muun viranomaisen palvelu.</p>
+  <p>Tämä on luonnos: ulkoasu ja sanat voivat vielä muuttua. Luvut tulevat alla nimetyistä lähteistä, suurin osa THL:ltä. Sivu ei ole THL:n eikä minkään muun viranomaisen palvelu.</p>
 
   <h2>Mitä kuvat tarkoittavat</h2>
-  <p>Jokaista tautia verrataan sen omiin aiempiin viikkoihin. Mukana ovat kaikki vuodenajat. Kuva kertoo, kuinka monena viikkona sadasta tautia on ollut vähemmän kuin nyt.</p>
-  <dl class="sky-list">
-    <div><dt><span class="disc s0"><img src="icons/01d.svg" alt="Aurinko" width="100" height="100"></span></dt><dd><b>Rauhallista</b>alle 50 viikkona sadasta</dd></div>
-    <div><dt><span class="disc s1"><img src="icons/03d.svg" alt="Aurinko ja pilvi" width="100" height="100"></span></dt><dd><b>Vähän</b>50–74 viikkona sadasta</dd></div>
-    <div><dt><span class="disc s2"><img src="icons/dark/46.svg" alt="Sade" width="100" height="100"></span></dt><dd><b>Kohtalaisesti</b>75–89 viikkona sadasta</dd></div>
-    <div><dt><span class="disc s3"><img src="icons/dark/10.svg" alt="Rankkasade" width="100" height="100"></span></dt><dd><b>Paljon</b>90–96 viikkona sadasta</dd></div>
-    <div><dt><span class="disc s4"><img src="icons/dark/11.svg" alt="Ukkonen" width="100" height="100"></span></dt><dd><b>Erittäin paljon</b>vähintään 97 viikkona sadasta</dd></div>
-    <div><dt><span class="disc sf"><img src="icons/15.svg" alt="Sumu" width="100" height="100"></span></dt><dd><b>Ei mittaustietoa</b>Tautia ei ole mitattu tarpeeksi hyvin, jotta tason voisi sanoa.</dd></div>
-  </dl>
-  <p>Kaavion vaaleat raidat ovat samat viisi tasoa: mitä ylemmällä raidalla viiva on, sitä enemmän tautia on.</p>
-  <p>Influenssalla on omat rajansa: 50, 65, 80 ja 97. Ne on valittu niin, että tasot seuraavat <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL:n omia influenssatasoja</a> (pdf). Tasot osuvat yksiin noin neljässä tapauksessa viidestä.</p>
+  <p>Jokaista tautia verrataan sen omiin aiempiin viikkoihin. Mukana ovat kaikki vuodenajat.</p>
+  <table class="levels">
+    <caption>Kuinka moni viikko sadasta on ollut nykyistä rauhallisempi</caption>
+    <thead><tr><td></td><th scope="col">Muut taudit</th><th scope="col">Influenssa</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="disc s0"><img src="icons/01d.svg" alt="Aurinko" width="100" height="100"></span>Rauhallista</th><td>alle 50</td><td>alle 50</td></tr>
+      <tr><th scope="row"><span class="disc s1"><img src="icons/03d.svg" alt="Aurinko ja pilvi" width="100" height="100"></span>Vähän</th><td>50–74</td><td>50–64</td></tr>
+      <tr><th scope="row"><span class="disc s2"><img src="icons/dark/46.svg" alt="Sade" width="100" height="100"></span>Kohtalaisesti</th><td>75–89</td><td>65–79</td></tr>
+      <tr><th scope="row"><span class="disc s3"><img src="icons/dark/10.svg" alt="Rankkasade" width="100" height="100"></span>Paljon</th><td>90–96</td><td>80–96</td></tr>
+      <tr><th scope="row"><span class="disc s4"><img src="icons/dark/11.svg" alt="Ukkonen" width="100" height="100"></span>Harvinaisen paljon</th><td>97–100</td><td>97–100</td></tr>
+      <tr><th scope="row"><span class="disc sf"><img src="icons/15.svg" alt="Sumu" width="100" height="100"></span>Ei mittaustietoa</th><td colspan="2">liian vähän tuoreita mittauksia</td></tr>
+    </tbody>
+  </table>
+  <p>Esimerkki influenssasta: 82 viikkoa sadasta eli 82 prosenttia aiemmista viikoista on ollut nykyistä rauhallisempia. Silloin influenssaa on paljon. Muissa taudeissa 82 tarkoittaa ”kohtalaisesti”.</p>
+  <p>Taso kertoo, kuinka poikkeuksellinen tilanne on juuri sille taudille. Siksi harvinainenkin tauti voi saada ukkosen ja yleinen auringon.</p>
+  <p>Influenssan rajat on valittu niin, että tasot vastaavat suunnilleen <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL:n omia influenssatasoja</a> (pdf).</p>
+  <p>Samat viisi tasoa näkyvät myös viitenä viivana taudin nimen alla ja vaaleina raitoina taudin kaaviossa.</p>
 
-  <h2>Iso kuva ja nuoli</h2>
-  <p>Iso kuva näyttää neljästä taudista pahimman: influenssan, koronan, RSV:n tai flunssan. Taudin nimi lukee tason yläpuolella, kun tilanne ei ole rauhallinen.</p>
+  <h2>Etusivun osat</h2>
+  <ul>
+    <li><b>Iso kuva</b> näyttää sen neljästä taudista, jonka taso on korkein: influenssan, koronan, RSV:n tai flunssan. Taudin nimi on tason yläpuolella, kun tilanne ei ole rauhallinen.</li>
+    <li><b>Kunkin viikon pahin tauti:</b> yksi kuva on yksi viikko. Se näyttää samoista neljästä taudista pahimman. Tauteja ei lasketa yhteen.</li>
+    <li><b>Myös liikkeellä:</b> norovirus, borrelioosi, puutiaisaivotulehdus, myyräkuume tai hinkuyskä, kun sitä on koko maassa tavallista enemmän. Omalla alueellasi sitä voi silti olla vähän. Punkkien levittämät taudit näkyvät vain huhtikuun lopusta marraskuun alkuun.</li>
+    <li><b>Yleisimmät pikatesteissä:</b> mitä viruksia ArcDian MariPOC-testit löysivät uusimmalla viikolla koko Suomessa. ”Muut” ovat adenovirus, metapneumovirus, parainfluenssa ja tavallista flunssaa aiheuttava koronavirus OC43. Osuudet on arvioitu kaaviosta, jossa ei ole lukuja.</li>
+  </ul>
+
+  <h2>Nuolet</h2>
   <p>Nuoli vertaa tilannetta kahden viikon takaiseen:</p>
   <ul class="arrow-list" data-arrows="fi">
     <li data-dir="2">vähintään kaksinkertaistunut</li>
-    <li data-dir="1">kasvanut vähintään neljänneksen</li>
-    <li data-dir="0">suunnilleen ennallaan</li>
-    <li data-dir="-1">vähentynyt vähintään viidenneksen</li>
+    <li data-dir="1">noussut vähintään neljänneksen</li>
+    <li data-dir="-1">laskenut vähintään viidenneksen</li>
     <li data-dir="-2">vähintään puolittunut</li>
   </ul>
-  <p>Kun tapauksia on vähän, pieni muutos voi olla sattumaa. Silloin nuoli osoittaa sivulle.</p>
+  <p>Kun selvää muutosta ei ole, nuolen tilalla lukee ”ennallaan”. Niin lukee myös silloin, kun tapauksia on liian vähän suunnan arvioimiseen.</p>
 
   <h2>Kuinka moni sairastaa nyt</h2>
-  <p>Ihmisrivi kertoo, kuinka monella 20 ihmisestä on nyt jokin hengitystieinfektio. Esimerkiksi ”1–3 / 20” on arvio, ei laskettu määrä.</p>
-  <p>Arvio lähtee siitä, että ihmisellä on vuodessa 2–4 hengitystieinfektiota ja yksi kestää 7–10 päivää. Sitä nostetaan tai lasketaan sen mukaan, paljonko terveysasemilla käydään nyt hengitystieinfektion takia verrattuna kuluneen vuoden keskiarvoon.</p>
-
-  <h2>Alueet</h2>
-  <p>Alueen lukua verrataan koko maan aiempiin viikkoihin. Ensin luku suhteutetaan siihen, kuinka paljon tautia alueella yleensä löydetään. Muuten paljon testaava alue näyttäisi pahemmalta jo testaamisen takia.</p>
-  <p>Koronaa mitataan jätevedestä vain kahdeksassa kaupungissa. Jos alueella ei ole omaa tuoretta mittausta, sen tilalla on koko maan luku. Se on paras arvio, joka alueesta on, ja se voi määrätä myös alueen ison kuvan. Koko maan luvun merkki on pieni Suomen kartta.</p>
+  <p>”<span class="range">1–3 / 20</span> ihmisellä” on arvio. Se lasketaan näin:</p>
+  <ol>
+    <li>Oletus on, että ihmisellä on vuodessa <span class="range">2–4</span> hengitystieinfektiota ja yksi kestää <span class="range">7–10</span> päivää. Sairaspäiviä on silloin <span class="range">14–40</span> vuodessa.</li>
+    <li>Tavallisena päivänä sairaana on siis noin <span class="range">1–2</span> ihmistä 20:stä.</li>
+    <li>Arvio nousee ja laskee samassa suhteessa kuin käynnit terveysasemilla flunssan ja influenssan takia. Jos käyntejä on puolitoista kertaa niin paljon kuin kuluneen vuoden aikana keskimäärin, arvio on <span class="range">1–3</span>.</li>
+  </ol>
+  <p>Rivissä täytetyt ihmiset ovat arvion pienempi luku. Kun ääriviivoin piirretyt lasketaan mukaan, saadaan suurempi luku.</p>
 
   <h2>Mistä luvut tulevat</h2>
   <ul>
-    <li><b>Influenssa, RSV ja kauden taudit:</b> laboratoriossa todetut tapaukset, jotka on ilmoitettu THL:lle. Kauden taudit, kuten myyräkuume, näkyvät vain, kun niitä on koko maassa tavallista enemmän.</li>
-    <li><b>Korona:</b> viruksen määrä jätevedessä. Koronaa testataan enää vähän, joten todetut tapaukset kertovat siitä huonosti.</li>
-    <li><b>Flunssa:</b> flunssakäynnit julkisilla terveysasemilla. Jouluviikot 52, 53 ja 1 jätetään väliin, koska terveysasemat ovat pyhinä kiinni.</li>
-    <li><b>Pikatestit:</b> miten ArcDian MariPOC-testien positiiviset tulokset jakautuivat eri viruksiin uusimmalla viikolla. Osuudet on luettu kaaviosta, jossa ei ole lukuja, joten ne ovat likimääräisiä.</li>
+    <li><b>Influenssa, RSV ja ”Myös liikkeellä”:</b> laboratoriossa todetut tapaukset, jotka on ilmoitettu THL:lle.</li>
+    <li><b>Korona:</b> viruksen määrä jätevedessä, koska koronaa testataan enää vähän. Näytteet tulevat kahdeksasta kaupungista: Helsinki, Joensuu, Kuopio, Oulu, Rovaniemi, Tampere, Turku ja Vaasa. THL laskee niistä koko maan luvun.</li>
+    <li><b>Flunssa:</b> käynnit julkisilla terveysasemilla flunssan tai muun ylähengitystieinfektion takia. Todettu influenssa ja korona eivät ole mukana. Jouluviikot 52, 53 ja 1 jätetään väliin, koska terveysasemat ovat pyhinä kiinni.</li>
   </ul>
 
-  <h2>Miten taso lasketaan</h2>
-  <p>”Nyt” on kahden viimeisimmän viikon keskiarvo, koronassa kahden viimeisimmän jätevesinäytteen.</p>
-  <p>Vertailu alkaa vuodesta 2018, flunssassa vuodesta 2023 ja koronassa vuodesta 2025. Koronan vertailuaika on vielä lyhyt. Siksi korona saa ukkosen vain, kun luku on sen ajan korkein. Influenssan ja RSV:n vertailusta puuttuu koronarajoitusten aika 2020–2022.</p>
-  <p>Taso laskee vasta, kun luku on selvästi rajan alla. Muuten kuva voisi vaihtua edestakaisin joka viikko.</p>
+  <h2>Alueet</h2>
+  <p>Alueen lukua verrataan koko maan aiempiin viikkoihin. Ensin luku korjataan, koska alueet testaavat eri tavoin. Jos alueella löydetään tautia yleensä kaksi kertaa niin paljon asukasta kohti kuin koko maassa, sen luku puolitetaan. Kaikkia eroja se ei poista.</p>
+  <p>Koronasta on oma luku vain kahdeksalla alueella, kullakin yhdestä kaupungista. Muualla näkyy koko maan luku, ja taudin nimen alla lukee ”koko Suomi”. Se voi määrätä myös alueen ison kuvan.</p>
+
+  <h2>Miltä ajalta luvut ovat</h2>
+  <ul>
+    <li>Tapausten ja käyntien määrä on viimeiseltä täydeltä viikolta, jonka tulokset ovat ehtineet tulla.</li>
+    <li>Taso ja nuoli perustuvat kahden viimeisen viikon keskiarvoon, koronassa kahteen viimeiseen jätevesinäytteeseen.</li>
+    <li>Vertailu alkaa vuodesta 2018, flunssassa vuodesta 2023 ja koronassa vuodesta 2025.</li>
+    <li>Aiemmat koronavuodet eivät ole mukana, koska jäteveden mittaustapa vaihtui vuoden 2024 lopussa. Vanhoja lukuja ei voi suoraan verrata uusiin.</li>
+    <li>Koronan vertailuaika on siksi lyhyt. Korona saa ukkosen vain, kun luku on sen ajan korkein.</li>
+    <li>Influenssan, RSV:n, noroviruksen ja hinkuyskän vertailusta puuttuu koronarajoitusten aika <span class="range">2020–2022</span>.</li>
+    <li>Taso laskee vasta, kun luku on selvästi rajan alla. Näin kuva ei vaihdu edestakaisin.</li>
+  </ul>
 
   <h2>Mikä auttaa</h2>
   <p>Kun napautat taudin kuvaa, näet neuvoja. Ne on valittu tutkimusnäytön perusteella, ja ne voivat poiketa THL:n ohjeista. Näyttö ei ole kaikista yhtä vahvaa. Samat neuvot löytyvät linkeistä, esimerkiksi THL:n, Duodecimin tai EU:n tautiviraston ECDC:n sivuilta.</p>
@@ -94,17 +116,15 @@
   <h2>Mitä kannattaa muistaa</h2>
   <ul>
     <li>Kaikki sairaat eivät näy luvuissa. Moni ei käy testissä eikä lääkärissä.</li>
-    <li>Alueet testaavat eri tavoin. Laskutapa tasoittaa eroja mutta ei poista niitä kaikkia.</li>
     <li>Pienten alueiden luvut heittelevät. Siksi muutama tapaus ei vielä riitä korkeaan tasoon.</li>
-    <li>Alueen oma koronaluku kertoo kaupungista, jossa mitataan. Muualla alueella tilanne voi olla toinen.</li>
     <li>Sumu ei tarkoita, ettei tautia ole. Sitä ei vain ole mitattu tarpeeksi hyvin.</li>
   </ul>
 
   <h2>Lähteet ja lisenssit</h2>
   <ul>
-    <li>Influenssa, RSV ja kauden taudit: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/ttr/casesweek/fact_ttr_casesweek">tartuntatautirekisteri</a></li>
-    <li>Flunssa ja arvio sairastavista: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">Avohilmon pikaraportit</a>. Pois on jätetty terveysasemat, joiden lukuja ei voi verrata vuoden takaisiin.</li>
-    <li>Korona: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/jatevesiseuranta_viikkoraportti.html">hengitystievirusten jätevesiseuranta</a>, luettu <a href="https://github.com/turvanen/jatevedet">GitHubissa olevasta kopiosta</a></li>
+    <li>Influenssa, RSV ja ”Myös liikkeellä”: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/ttr/casesweek/fact_ttr_casesweek">tartuntatautirekisteri</a></li>
+    <li>Flunssa ja arvio sairastavista: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">terveysasemien käynnit eli Avohilmo</a>. Pois on jätetty terveysasemat, joiden lukuja ei voi verrata vuoden takaisiin.</li>
+    <li>Korona: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/jatevesiseuranta_viikkoraportti.html">hengitystievirusten jätevesiseuranta</a>, luettu <a href="https://github.com/turvanen/jatevedet">GitHubiin kootuista THL:n taulukoista</a></li>
     <li>Pikatestit: ArcDia International, <a href="https://www.arcdia.com/maricloud">mariCloud</a></li>
     <li>Kartan rajat: Tilastokeskus, hyvinvointialueet 2026, yksinkertaistettu</li>
     <li>Sääsymbolit: Yr weather symbols © 2015 by Yr/NRK, <a href="https://github.com/nrkno/yr-weather-symbols">alkuperäiset tiedostot</a>. Symboleja ei ole muutettu.</li>
@@ -118,55 +138,77 @@
 
 <article data-only="en" lang="en">
   <h1>About</h1>
-  <p class="lead">Disease Weather shows the disease situation in Finland the way a weather page shows the weather. The darker the sky, the more disease is going around.</p>
+  <p class="lead">Disease Weather shows the disease situation in Finland the way a weather page shows the weather. The darker the sky, the more of a disease there is compared with its usual level.</p>
   <p>You see the situation now, its direction and the past weeks. There is no forecast.</p>
-  <p>This is a draft. Most of the figures come from THL, the Finnish Institute for Health and Welfare, but the site is not a service of THL or of any other authority.</p>
+  <p>This is a draft: the look and the words may still change. The figures come from the sources named below, most of them from THL, the Finnish Institute for Health and Welfare. The site is not a service of THL or of any other authority.</p>
 
   <h2>What the pictures mean</h2>
-  <p>Each disease is compared with its own earlier weeks. All seasons are included. The picture tells in how many weeks out of 100 there was less of the disease than now.</p>
-  <dl class="sky-list">
-    <div><dt><span class="disc s0"><img src="icons/01d.svg" alt="Sun" width="100" height="100"></span></dt><dd><b>Calm</b>fewer than 50 weeks out of 100</dd></div>
-    <div><dt><span class="disc s1"><img src="icons/03d.svg" alt="Sun and cloud" width="100" height="100"></span></dt><dd><b>Low</b>50–74 weeks out of 100</dd></div>
-    <div><dt><span class="disc s2"><img src="icons/dark/46.svg" alt="Rain" width="100" height="100"></span></dt><dd><b>Moderate</b>75–89 weeks out of 100</dd></div>
-    <div><dt><span class="disc s3"><img src="icons/dark/10.svg" alt="Heavy rain" width="100" height="100"></span></dt><dd><b>High</b>90–96 weeks out of 100</dd></div>
-    <div><dt><span class="disc s4"><img src="icons/dark/11.svg" alt="Thunderstorm" width="100" height="100"></span></dt><dd><b>Very high</b>at least 97 weeks out of 100</dd></div>
-    <div><dt><span class="disc sf"><img src="icons/15.svg" alt="Fog" width="100" height="100"></span></dt><dd><b>Not measured</b>The disease has not been measured well enough to give a level.</dd></div>
-  </dl>
-  <p>The pale bands in the chart are the same five levels: the higher the band the line is on, the more of the disease there is.</p>
-  <p>Flu has limits of its own: 50, 65, 80 and 97. They were chosen so that the levels follow <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL’s own flu levels</a> (pdf, in Finnish). The two agree in about four cases out of five.</p>
+  <p>Each disease is compared with its own earlier weeks. All seasons are included.</p>
+  <table class="levels">
+    <caption>How many weeks out of 100 have been calmer than now</caption>
+    <thead><tr><td></td><th scope="col">Other diseases</th><th scope="col">Flu</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="disc s0"><img src="icons/01d.svg" alt="Sun" width="100" height="100"></span>Calm</th><td>under 50</td><td>under 50</td></tr>
+      <tr><th scope="row"><span class="disc s1"><img src="icons/03d.svg" alt="Sun and cloud" width="100" height="100"></span>Low</th><td>50–74</td><td>50–64</td></tr>
+      <tr><th scope="row"><span class="disc s2"><img src="icons/dark/46.svg" alt="Rain" width="100" height="100"></span>Moderate</th><td>75–89</td><td>65–79</td></tr>
+      <tr><th scope="row"><span class="disc s3"><img src="icons/dark/10.svg" alt="Heavy rain" width="100" height="100"></span>High</th><td>90–96</td><td>80–96</td></tr>
+      <tr><th scope="row"><span class="disc s4"><img src="icons/dark/11.svg" alt="Thunderstorm" width="100" height="100"></span>Unusually high</th><td>97–100</td><td>97–100</td></tr>
+      <tr><th scope="row"><span class="disc sf"><img src="icons/15.svg" alt="Fog" width="100" height="100"></span>Not measured</th><td colspan="2">too few recent measurements</td></tr>
+    </tbody>
+  </table>
+  <p>An example from flu: 82 weeks out of 100, or 82 per cent of the earlier weeks, have been calmer than now. The level of flu is then high. For the other diseases 82 means “moderate”.</p>
+  <p>A level tells how unusual the situation is for that very disease. So even a rare disease can get a thunderstorm, and a common one the sun.</p>
+  <p>The limits for flu were chosen so that the levels roughly match <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL’s own flu levels</a> (pdf, in Finnish).</p>
+  <p>The same five levels also show as five dashes under the name of a disease and as pale bands in its chart.</p>
 
-  <h2>The main picture and the arrow</h2>
-  <p>The main picture shows the worst of four diseases: flu, covid, RSV or colds. The name of the disease is above the level, unless all is calm.</p>
-  <p>The arrow compares the situation with two weeks earlier:</p>
+  <h2>The parts of the front page</h2>
+  <ul>
+    <li><b>The main picture</b> shows whichever of four diseases is on the highest level: flu, covid, RSV or colds. The name of the disease is above the level, unless all is calm.</li>
+    <li><b>The worst disease of each week:</b> one picture is one week. It shows the worst of the same four diseases. The diseases are not added up.</li>
+    <li><b>Also around now:</b> norovirus, Lyme disease, tick-borne encephalitis, vole fever or whooping cough, when there is more of it than usual in the whole country. There may still be little of it in your own area. The diseases spread by ticks are shown only from late April to early November.</li>
+    <li><b>Most common in quick tests:</b> which viruses ArcDia’s MariPOC tests found in the latest week in all of Finland. “Others” are adenovirus, metapneumovirus, parainfluenza and the common-cold coronavirus OC43. The shares were estimated from a chart that has no numbers.</li>
+  </ul>
+
+  <h2>The arrows</h2>
+  <p>An arrow compares the situation with two weeks earlier:</p>
   <ul class="arrow-list" data-arrows="en">
     <li data-dir="2">at least doubled</li>
     <li data-dir="1">up by at least a quarter</li>
-    <li data-dir="0">about the same</li>
     <li data-dir="-1">down by at least a fifth</li>
     <li data-dir="-2">at least halved</li>
   </ul>
-  <p>When there are few cases, a small change may be due to chance. The arrow then points sideways.</p>
+  <p>When there is no clear change, the word “steady” stands in place of the arrow. It stands there also when there are too few cases to judge the direction.</p>
 
   <h2>How many are ill now</h2>
-  <p>The row of people shows how many people in 20 have a respiratory infection now. For example, “1–3 in 20” is an estimate, not a count.</p>
-  <p>The estimate starts from 2–4 respiratory infections a year for each person and 7–10 days for each infection. It is raised or lowered by how many visits health centres now have for respiratory infections, compared with the average of the past year.</p>
-
-  <h2>Areas</h2>
-  <p>The figure of an area is compared with earlier weeks in the whole country. First it is set against how much of the disease the area usually finds. Otherwise an area that tests a lot would look worse for that reason alone.</p>
-  <p>Covid is measured from wastewater in only eight cities. If an area has no recent measurement of its own, the figure for the whole country takes its place. It is the best estimate there is for the area, and it can also decide the area’s main picture. A small outline of Finland marks a figure for the whole country.</p>
+  <p>“<span class="range">1–3</span> in 20 people” is an estimate. It is worked out like this:</p>
+  <ol>
+    <li>The assumption is that a person has <span class="range">2–4</span> respiratory infections a year and that one lasts <span class="range">7–10</span> days. That makes <span class="range">14–40</span> days of illness a year.</li>
+    <li>So on an ordinary day about <span class="range">1–2</span> people out of 20 are ill.</li>
+    <li>The estimate rises and falls in step with the visits to health centres for colds and flu. If there are one and a half times as many visits as on average over the past year, the estimate is <span class="range">1–3</span>.</li>
+  </ol>
+  <p>The filled people in the row are the smaller number of the estimate. With the outlined ones counted in, you get the larger number.</p>
 
   <h2>Where the figures come from</h2>
   <ul>
-    <li><b>Flu, RSV and the diseases in season:</b> cases confirmed in a laboratory and reported to THL. Diseases in season, such as mole fever, are shown only when they are more common than usual in the whole country.</li>
-    <li><b>Covid:</b> the amount of virus in wastewater. Few people are tested for covid any more, so confirmed cases say little about it.</li>
-    <li><b>Colds:</b> visits for colds to public health centres. The Christmas weeks 52, 53 and 1 are left out, because the centres are closed on the holidays.</li>
-    <li><b>Quick tests:</b> how the positive results of ArcDia’s MariPOC tests were divided between viruses in the latest week. The shares were read from a chart that has no numbers, so they are approximate.</li>
+    <li><b>Flu, RSV and “Also around now”:</b> cases confirmed in a laboratory and reported to THL.</li>
+    <li><b>Covid:</b> the amount of virus in wastewater, because few people are tested for covid any more. The samples come from eight cities: Helsinki, Joensuu, Kuopio, Oulu, Rovaniemi, Tampere, Turku and Vaasa. THL works out the figure for the whole country from them.</li>
+    <li><b>Colds:</b> visits to public health centres for a cold or another upper respiratory infection. Diagnosed flu and covid are not included. The Christmas weeks 52, 53 and 1 are left out, because the centres are closed on the holidays.</li>
   </ul>
 
-  <h2>How the level is worked out</h2>
-  <p>“Now” is the average of the two latest weeks, and for covid of the two latest wastewater samples.</p>
-  <p>The comparison starts in 2018, for colds in 2023 and for covid in 2025. Covid’s period is still short. Covid therefore gets a thunderstorm only when its figure is the highest of that period. For flu and RSV the time of the covid restrictions, 2020–2022, is left out.</p>
-  <p>A level falls only when the figure is clearly below its limit. Otherwise the picture could change back and forth every week.</p>
+  <h2>Areas</h2>
+  <p>The figure of an area is compared with earlier weeks in the whole country. First the figure is corrected, because areas test in different ways. If an area usually finds twice as much of a disease per person as the whole country does, its figure is halved. This does not remove every difference.</p>
+  <p>Only eight areas have a covid figure of their own, each from one city. Elsewhere you see the figure for the whole country, with “all Finland” under the name of the disease. It can also decide the area’s main picture.</p>
+
+  <h2>Which weeks the figures cover</h2>
+  <ul>
+    <li>The number of cases and visits is from the latest full week whose results have had time to come in.</li>
+    <li>The level and the arrow rest on the average of the two latest weeks, and for covid on the two latest wastewater samples.</li>
+    <li>The comparison starts in 2018, for colds in 2023 and for covid in 2025.</li>
+    <li>The earlier covid years are not included, because the way of measuring wastewater changed at the end of 2024. The old figures cannot be compared directly with the new ones.</li>
+    <li>Covid’s period is therefore short. Covid gets a thunderstorm only when its figure is the highest of that period.</li>
+    <li>For flu, RSV, norovirus and whooping cough, the time of the covid restrictions, <span class="range">2020–2022</span>, is left out.</li>
+    <li>A level falls only when the figure is clearly below its limit. This keeps the picture from changing back and forth.</li>
+  </ul>
 
   <h2>What helps</h2>
   <p>When you tap the picture of a disease, you see advice. It was chosen on the basis of research evidence, and it may differ from THL’s. The evidence is not equally strong for all of it. The links lead to the same advice, for example from THL, Duodecim (a Finnish medical publisher) or the EU’s disease agency ECDC.</p>
@@ -177,17 +219,15 @@
   <h2>What to keep in mind</h2>
   <ul>
     <li>The figures do not show everyone who is ill. Many people never take a test or see a doctor.</li>
-    <li>Areas test in different ways. The calculation evens out the differences but does not remove them all.</li>
     <li>In small areas the figures jump. A few cases are therefore not enough for a high level.</li>
-    <li>An area’s own covid figure tells about the city where it is measured. Elsewhere in the area the situation may be different.</li>
     <li>Fog does not mean that there is no disease. It has just not been measured well enough.</li>
   </ul>
 
   <h2>Sources and licences</h2>
   <ul>
-    <li>Flu, RSV and the diseases in season: THL, <a href="https://sampo.thl.fi/pivot/prod/en/ttr/casesweek/fact_ttr_casesweek">Infectious Diseases Register</a></li>
-    <li>Colds and the estimate of people ill: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">Avohilmo quick reports</a> (in Finnish). Health centres whose figures cannot be compared with those of a year earlier are left out.</li>
-    <li>Covid: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/wastewater_weekly_report.html">wastewater monitoring of respiratory viruses</a>, read from <a href="https://github.com/turvanen/jatevedet">a copy on GitHub</a></li>
+    <li>Flu, RSV and “Also around now”: THL, <a href="https://sampo.thl.fi/pivot/prod/en/ttr/casesweek/fact_ttr_casesweek">Infectious Diseases Register</a></li>
+    <li>Colds and the estimate of people ill: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">visits to health centres, called Avohilmo</a> (in Finnish). Health centres whose figures cannot be compared with those of a year earlier are left out.</li>
+    <li>Covid: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/wastewater_weekly_report.html">wastewater monitoring of respiratory viruses</a>, read from <a href="https://github.com/turvanen/jatevedet">THL’s tables collected on GitHub</a></li>
     <li>Quick tests: ArcDia International, <a href="https://www.arcdia.com/maricloud">mariCloud</a></li>
     <li>Boundaries on the map: Statistics Finland, wellbeing services counties 2026, simplified</li>
     <li>Weather symbols: Yr weather symbols © 2015 by Yr/NRK, <a href="https://github.com/nrkno/yr-weather-symbols">original files</a>. The symbols have not been changed.</li>

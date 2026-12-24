@@ -11,9 +11,9 @@ What it writes (coordinates are whole numbers in one drawing, 1000 wide):
     size     width and height of the drawing
     areas    one entry per area on the main map: id, outline (d), point of the icon (x, y)
              or no point when the icon sits in the inset
-    inset    frame (x, y, w, h) and the five Uusimaa areas drawn larger, each with its point;
-             "from" is where a short line starts when the icon stands beside its area,
-             "around" is the neighbouring land inside the frame
+    inset    the five Uusimaa areas drawn larger in a box under the south coast: "frame" is
+             the box and "region" the same piece of the country on the main map (both x, y,
+             width, height), "areas" as above, "around" the neighbouring land in the box
     credit   the credit line that the licence asks for
 """
 import argparse
@@ -37,16 +37,17 @@ MARGIN_WEST = 22        # a little more beside Aland, so that its icon fits
 SMALLEST_ISLET = 45     # islets smaller than this (square kilometres) are left out
 
 # Points of the icons, in kilometres of the national grid (ETRS-TM35FIN: east, north).
-# They are set by hand so that neighbouring icons keep their distance on a narrow phone;
-# check() below stops the run if a point leaves its area or two icons come too close.
+# They are set by hand so that neighbouring icons keep their distance on a narrow phone and
+# the frame round Uusimaa shows its corners. The run stops if a point leaves its area or two
+# icons come too close.
 POINTS = {
     "ahvenanmaa": (114, 6702),
     "varsinaissuomi": (237, 6735),
     "satakunta": (232, 6831),
     "pirkanmaa": (325, 6856),
-    "kantahame": (344, 6761),
-    "paijathame": (428, 6797),
-    "kymenlaakso": (501, 6743),
+    "kantahame": (349, 6771),
+    "paijathame": (436, 6799),
+    "kymenlaakso": (512, 6741),
     "etelakarjala": (586, 6790),
     "etelasavo": (535, 6869),
     "keskisuomi": (420, 6941),
@@ -62,20 +63,19 @@ POINTS = {
 
 UUSIMAA = ["lansiuusimaa", "keskiuusimaa", "vantaakerava", "helsinki", "itauusimaa"]
 
-# The inset: the capital region at a larger scale, placed in the open space west of the
-# Gulf of Bothnia. The outer parts of West and East Uusimaa are cut by its frame.
-INSET_FRAME = (-12, 466, 414, 390)      # x, y, width, height in drawing units
-INSET_SCALE = 4.2                       # drawing units per kilometre
-INSET_CENTRE = (386, 6688)              # this grid point falls on the middle of the frame
+# The box under the south coast: as wide as the map, with Uusimaa about four times as large.
+# Its edges cut off the ends of West and East Uusimaa. Under each icon stands the name of the
+# area, so the points leave room for it, on the narrowest phone too.
+INSET_REGION = (303, 6640, 467, 6753)   # west, south, east, north in kilometres of the grid
+INSET_TOP = 110                         # drawing units between the map and the box
+INSET_EDGE = 2                          # half of the frame's line, so that it is not cut
 INSET_POINTS = {
-    "lansiuusimaa": (355, 6686),
-    "keskiuusimaa": (390, 6718),
-    "vantaakerava": (386, 6688),
-    "helsinki": (386, 6658),
-    "itauusimaa": (418, 6695),
+    "lansiuusimaa": (334, 6692),
+    "keskiuusimaa": (403, 6736),
+    "vantaakerava": (396, 6699),
+    "helsinki": (392, 6669),
+    "itauusimaa": (441, 6715),
 }
-# Icons that stand in the sea beside their area, with the grid point their line starts from.
-BESIDE = {"helsinki": (386, 6675)}
 
 ICON_PX = 34            # size of an icon on the narrowest common phone ...
 MAP_PX = 316            # ... where the map is this wide
@@ -173,11 +173,15 @@ def main():
     def on_map(x, y):
         return round((x - west) * scale + MARGIN_WEST), round((north - y) * scale + MARGIN)
 
-    fx, fy, fw, fh = INSET_FRAME
+    left, bottom, right, top = INSET_REGION
+    larger = (WIDTH - 2 * INSET_EDGE) / (right - left)      # drawing units per kilometre in the box
+    fx, fy = INSET_EDGE, height + INSET_TOP
+    fw, fh = WIDTH - 2 * INSET_EDGE, round((top - bottom) * larger)
+    corner, opposite = on_map(left * 1000, top * 1000), on_map(right * 1000, bottom * 1000)
+    region = [*corner, opposite[0] - corner[0], opposite[1] - corner[1]]
 
     def in_inset(x, y):
-        return (round((x / 1000 - INSET_CENTRE[0]) * INSET_SCALE + fx + fw / 2),
-                round((INSET_CENTRE[1] - y / 1000) * INSET_SCALE + fy + fh / 2))
+        return round((x / 1000 - left) * larger + fx), round((top - y / 1000) * larger + fy)
 
     areas, inset_areas, icons = [], [], {}
     for place in sorted(shapes):
@@ -192,13 +196,10 @@ def main():
         areas.append(entry)
         if place in UUSIMAA:
             east_km, north_km = INSET_POINTS[place]
-            x, y = in_inset(east_km * 1000, north_km * 1000)
-            larger = {"id": place, "d": path(rings, in_inset), "x": x, "y": y}
-            if place in BESIDE:
-                larger["from"] = list(in_inset(BESIDE[place][0] * 1000, BESIDE[place][1] * 1000))
-            elif not inside((east_km * 1000, north_km * 1000), rings):
+            if not inside((east_km * 1000, north_km * 1000), rings):
                 raise SystemExit(f"the icon of {place} is outside its area")
-            inset_areas.append(larger)
+            x, y = in_inset(east_km * 1000, north_km * 1000)
+            inset_areas.append({"id": place, "d": path(rings, in_inset), "x": x, "y": y})
             icons[place] = (x, y)
 
     # Neighbouring land that shows inside the frame, so that it is not taken for sea.
@@ -225,16 +226,16 @@ def main():
         raise SystemExit("two icons would touch")
 
     result = {
-        "size": [WIDTH, height],
+        "size": [WIDTH, fy + fh + INSET_EDGE],
         "areas": areas,
-        "inset": {"frame": list(INSET_FRAME), "around": path(around, in_inset), "areas": inset_areas},
+        "inset": {"frame": [fx, fy, fw, fh], "region": region, "around": path(around, in_inset), "areas": inset_areas},
         "credit": "Tilastokeskus, hyvinvointialueet 2026, CC BY 4.0",
     }
     out = pathlib.Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n",
                    encoding="utf-8", newline="\n")
-    print(f"{len(areas)} areas, {len(inset_areas)} of them in the inset, drawing {WIDTH} x {height},"
+    print(f"{len(areas)} areas, {len(inset_areas)} of them in the inset, drawing {WIDTH} x {result['size'][1]},"
           f" {out.stat().st_size} bytes")
     print("Helsinki:", "helsinki" in shapes, " Aland:", "ahvenanmaa" in shapes)
 

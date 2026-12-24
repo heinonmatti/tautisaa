@@ -17,7 +17,7 @@
   var PATIENCE = 20000;                                     /* milliseconds that a file is waited for */
   var SINGLE_CASES = 10;                                    /* an area whose highest week has fewer cases gets the national chart */
 
-  var state = { lang: T.language(), place: 'fi', layer: 'flu' };
+  var state = { lang: T.language(), place: 'fi', layer: 'flu', week: null };
   var data = null, map = null, files = {};
   var opener = null, early = null;
 
@@ -27,7 +27,8 @@
   function known(level) { return level !== null && level !== undefined; }
   function sky(level) { return known(level) ? 's' + level : 'sf'; }
   function levelWord(level) { return known(level) ? words().levels[level] : words().fog; }
-  function lower(text) { return text.charAt(0).toLowerCase() + text.slice(1); }
+  function lower(text) { return /^[A-Z]{2}/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1); }      /* RSV stays */
+  function upper(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
 
   /* on a dark sky the set's own dark version, with lighter raindrops */
   function symbolFile(level, onWhite) {
@@ -43,9 +44,25 @@
     return image;
   }
 
-  function arrow(direction, label, className) {
-    return known(direction) ? T.icon('dir' + direction, label, className) : null;
+  /* An arrow, or for no change the word: an arrow to the side was taken for "open this". A dash when there is
+     nothing recent to compare with. */
+  function way(direction) {
+    var box = make('span', 'way');
+    if (direction === 0) { box.textContent = words().dirs[0]; } else {
+      box.appendChild(known(direction) ? T.icon('dir' + direction) : T.icon('none', null, 'no-way'));
+    }
+    return box;
   }
+
+  /* The level as a word with its arrow: "Paljon" and an arrow, or "Vähän, ennallaan". */
+  function levelLine(tag, className, text, direction) {
+    var line = make(tag, className, text + (direction === 0 ? ', ' + words().dirs[0] : ''));
+    if (direction) { line.appendChild(T.icon('dir' + direction)); }
+    return line;
+  }
+
+  /* The one sign for everything that opens. */
+  function opensSign() { return T.icon('chevron', null, 'opens'); }
 
   /* Five steps, filled up to the level, so that the level never hangs on the picture alone. */
   function steps(level) {
@@ -55,12 +72,10 @@
     return bar;
   }
 
-  /* "Influenssa: kohtalaisesti, nousee nopeasti" */
+  /* "Influenssa: kohtalaisesti, nousee nopeasti"; a figure for the whole country: "Korona, koko Suomi: paljon, nousee" */
   function describe(name, level, direction, borrowed) {
-    var parts = [lower(levelWord(level))];
-    if (known(direction)) { parts.push(words().dirs[direction]); }
-    if (borrowed) { parts.push(lower(words().national)); }
-    return name.replace(/\u00ad/g, '') + ': ' + parts.join(', ');
+    return name.replace(/\u00ad/g, '') + (borrowed ? ', ' + words().whole : '') + ': ' + lower(levelWord(level)) +
+      (known(direction) ? ', ' + words().dirs[direction] : '');
   }
 
   function placeName(id) {
@@ -69,45 +84,31 @@
   }
 
   /* Is the figure one for the whole country that stands in for the area? */
-  function isBorrowed(place, layer) {
-    if (place === 'fi') { return false; }
-    var now = data.now[place];
-    if (layer !== 'all') { return now[layer].from === 'fi'; }
-    var worst = now.overall.worst || [];
-    return known(now.overall.level) && worst.length > 0 &&
-      worst.every(function (name) { return now[name] && now[name].from === 'fi'; });
+  function isBorrowed(place, name) { return place !== 'fi' && data.now[place][name].from === 'fi'; }
+
+  /* The diseases as words. A figure for the whole country is named as one, and last, so that its words cannot
+     be read as covering a neighbour. */
+  function nameAll(place, names) {
+    var w = words();
+    function borrowed(name) { return isBorrowed(place, name); }
+    return names.filter(function (name) { return !borrowed(name); }).map(function (name) { return w[name]; })
+      .concat(names.filter(borrowed).map(function (name) { return w.across(w[name]); }));
   }
 
-  /* The diseases on the highest level: what the big icon is about. None when all is calm. A figure for the whole
-     country is named as one, and last, so that its words cannot be read as covering a neighbour. */
+  /* The diseases on the highest level: what the big icon is about. None when all is calm. */
   function worstOf(place) {
-    var now = data.now[place].overall, w = words();
-    var worst = now.level ? now.worst || [] : [];
-    var borrowed = worst.filter(function (name) { return isBorrowed(place, name); });
-    if (worst.length === TILES.length && !borrowed.length) { return [{ text: w.all }]; }
-    return worst.filter(function (name) { return borrowed.indexOf(name) < 0; }).map(function (name) { return { text: w[name] }; })
-      .concat(borrowed.map(function (name) { return { text: w.across(w[name]), borrowed: true }; }));
-  }
-
-  function paintWorst(parent, place, className, between) {
-    var worst = worstOf(place);
-    if (!worst.length) { return; }
-    var line = make('span', className);
-    worst.forEach(function (one, i) {
-      if (i) { line.appendChild(make('i', null, between)); }
-      var name = make('span', null, one.text);
-      if (one.borrowed) { name.appendChild(T.icon('finland', null, 'borrowed-mark')); }
-      line.appendChild(name);
-    });
-    parent.appendChild(line);
+    var now = data.now[place].overall, names = now.worst || [];
+    if (!now.level) { return []; }
+    var all = names.length === TILES.length && !names.some(function (name) { return isBorrowed(place, name); });
+    return all ? [words().all] : nameAll(place, names);
   }
 
   /* "Kymenlaakso, Influenssa, Korona koko Suomessa: paljon, nousee". In calm no disease is named, and a figure
      for the whole country is told at the end. */
   function describeAll(place) {
-    var now = data.now[place].overall, worst = worstOf(place);
-    var name = [placeName(place)].concat(worst.map(function (one) { return one.text; })).join(', ');
-    return describe(name, now.level, now.dir, !worst.length && isBorrowed(place, 'all'));
+    var now = data.now[place].overall, worst = worstOf(place), all = now.worst || [];
+    var borrowed = !worst.length && all.length > 0 && all.every(function (name) { return isBorrowed(place, name); });
+    return describe([placeName(place)].concat(worst).join(', '), now.level, now.dir) + (borrowed ? ', ' + words().whole : '');
   }
 
   /* ---------- Reading the files ---------- */
@@ -229,15 +230,26 @@
     var icon = $('now-icon');
     icon.textContent = '';
     icon.appendChild(symbol(level));
-    var way = $('now-arrow');
-    way.textContent = '';
-    if (known(now.overall.dir)) { way.appendChild(arrow(now.overall.dir)); }
+    /* the first arrow of the page carries its word, and so teaches the others */
+    var sign = $('now-arrow'), direction = now.overall.dir;
+    sign.textContent = '';
+    if (known(direction)) {
+      if (direction) { sign.appendChild(T.icon('dir' + direction)); }
+      sign.appendChild(make('span', null, words().dirs[direction]));
+    }
 
-    var word = $('now-word'), seen = make('span', 'seen');
+    var word = $('now-word'), seen = make('span', 'seen'), worst = worstOf(state.place);
     word.textContent = '';
     word.appendChild(make('span', 'vh', describeAll(state.place)));
     seen.setAttribute('aria-hidden', 'true');
-    paintWorst(seen, state.place, 'worst', ' ');             /* the styles draw a dot on the space */
+    if (worst.length) {
+      var line = make('span', 'worst');
+      worst.forEach(function (name, i) {
+        if (i) { line.appendChild(make('i', null, ' ')); }       /* the styles draw a dot on the space */
+        line.appendChild(make('span', null, name));
+      });
+      seen.appendChild(line);
+    }
     seen.appendChild(document.createTextNode(levelWord(level)));
     word.appendChild(seen);
 
@@ -258,7 +270,8 @@
       if (a.id === 'fi' || b.id === 'fi') { return a.id === 'fi' ? -1 : 1; }
       return a[state.lang].localeCompare(b[state.lang], state.lang);
     }).forEach(function (p) {
-      var option = make('option', null, p[state.lang]);
+      var towns = T.towns(p.id, state.lang);
+      var option = make('option', null, p[state.lang] + (towns.length ? ' (' + towns.join(', ') + ')' : ''));
       option.value = p.id;
       select.appendChild(option);
     });
@@ -266,34 +279,24 @@
     var name = $('place-name');
     name.textContent = placeName(state.place);
     if (!name.nextElementSibling.classList.contains('line')) { name.after(T.icon('chevron')); }
-
-    var now = data.now[state.place].overall;
-    var mini = $('mini');
-    mini.textContent = '';
-    mini.appendChild(symbol(now.level));
-    if (known(now.dir)) { mini.appendChild(arrow(now.dir)); }
   }
 
-  /* The figures, and what they are: people with any respiratory infection, not only with the disease named above them. */
+  /* How many of 20 people have any respiratory infection. A card of its own: under the name of a disease the row
+     was taken for people with that disease. */
   function paintPeople(ill) {
-    var row = $('people'), text = $('people-text'), w = words();
-    row.textContent = '';
-    text.textContent = '';
-    row.hidden = text.hidden = !ill;
+    var row = $('people'), title = $('people-title'), w = words();
+    $('people-card').hidden = !ill;
     if (!ill) { return; }
     var low = Math.round(ill.low), high = Math.max(Math.round(ill.high), 1);
+    var said = w.ill(low === high ? String(high) : low + '\u2013' + high);
+    title.textContent = '';
+    title.appendChild(make('b', null, said[0]));
+    title.appendChild(document.createTextNode(' ' + said[1]));
+    row.textContent = '';
     for (var i = 0; i < 20; i++) {
       row.appendChild(T.icon('person', null, i < low ? 'ill' : i < high ? 'maybe' : 'well'));
     }
-    text.appendChild(make('span', null, w.ill(low === high ? String(high) : low + '\u2013' + high)));
-    var borrowed = ill.from === 'fi' && state.place !== 'fi';
-    var estimate = make('span', null, borrowed ? w.nationalEstimate : w.estimate);
-    if (borrowed) { estimate.appendChild(T.icon('finland', null, 'borrowed-mark')); }
-    var what = make('span', 'what');
-    what.appendChild(make('span', null, w.illness));
-    what.appendChild(document.createTextNode(' '));
-    what.appendChild(estimate);
-    text.appendChild(what);
+    $('people-text').textContent = w.illness(ill.from === 'fi' && state.place !== 'fi');
   }
 
   function paintTiles(now) {
@@ -310,17 +313,15 @@
       var icon = make('span', 'tile-icon');
       icon.appendChild(symbol(t.level));
       tile.appendChild(icon);
-      var label = make('span', 'tile-name', words()[name]);
-      if (borrowed) { label.appendChild(T.icon('finland', null, 'borrowed-mark')); }
-      tile.appendChild(label);
+      tile.appendChild(make('span', 'tile-name', words()[name]));
+      if (borrowed) { tile.appendChild(make('span', 'whole', words().whole)); }
       if (known(t.level)) {
         tile.appendChild(steps(t.level));
-        var way = make('span', 'tile-arrow');
-        way.appendChild(arrow(t.dir) || T.icon('none', null, 'no-way'));
-        tile.appendChild(way);
+        tile.appendChild(way(t.dir));
       } else {
         tile.appendChild(make('span', 'no-data', words().noData));
       }
+      tile.appendChild(opensSign());
       opens(tile, name);
       box.appendChild(tile);
     });
@@ -340,8 +341,8 @@
     $('when').textContent = '';
     if (used.length) {
       var first = T.weekOf(used[0]), last = T.weekOf(used[used.length - 1]);
-      $('when').textContent = (first.week === last.week ? words().week(last.week) : words().weekSpan(first.week, last.week)) +
-        ', ' + T.dates(first.from, last.to, state.lang);
+      $('when').textContent = words().against((first.week === last.week ? words().week(last.week) : words().weekSpan(first.week, last.week)) +
+        ' (' + T.dates(first.from, last.to, state.lang) + ')');
     }
 
     var today = new Date();
@@ -358,6 +359,42 @@
     }
   }
 
+  /* What a week of the strip answers: its dates, and the worst diseases with their level. */
+  function tellWeek(entry) {
+    var now = data.now[state.place], week = T.weekOf(entry.week), level = levelWord(entry.level);
+    var names = entry.level ? nameAll(state.place, TILES.filter(function (name) {
+      return (now[name].weeks || []).some(function (one) { return one.week === entry.week && one.level === entry.level; });
+    })) : [];
+    return {
+      dates: T.dates(week.from, week.to, state.lang),
+      text: names.length ? names.map(function (name, i) { return i ? lower(name) : name; }).join(', ') + ': ' + lower(level).replace(' ', '\u00a0') : level
+    };
+  }
+
+  /* The chosen week and the line about it. The Tab key stops at the strip once. */
+  function paintWeek() {
+    var line = $('strip-week'), chosen = null, buttons = Array.prototype.slice.call($('strip').querySelectorAll('button'));
+    buttons.forEach(function (button) {
+      var on = button.dataset.week === state.week;
+      button.setAttribute('aria-pressed', String(on));
+      if (on) { chosen = button; }
+    });
+    buttons.forEach(function (button, i) { button.tabIndex = button === chosen || (!chosen && i === buttons.length - 1) ? 0 : -1; });
+    line.hidden = !chosen;
+    line.textContent = '';
+    if (!chosen) { return; }
+    var said = tellWeek(data.now[state.place].overall.weeks.filter(function (one) { return one.week === state.week; })[0]);
+    line.appendChild(make('b', null, said.dates));
+    line.appendChild(document.createTextNode(' ' + said.text));
+  }
+
+  function onStripClick(event) {
+    var button = event.target.closest('button');
+    if (!button) { return; }
+    state.week = state.week === button.dataset.week ? null : button.dataset.week;
+    paintWeek();
+  }
+
   /* Ten weeks as one sky that changes from left to right. */
   function paintStrip(weeks) {
     var strip = $('strip'), months = $('strip-months');
@@ -368,8 +405,12 @@
     var tops = [], lows = [], before = null;
     weeks.forEach(function (entry, i) {
       var week = T.weekOf(entry.week);
-      var item = make('li', sky(entry.level));
-      item.appendChild(symbol(entry.level, words().week(week.week) + ': ' + lower(levelWord(entry.level))));
+      var item = make('li', sky(entry.level)), button = make('button'), said = tellWeek(entry);
+      button.type = 'button';
+      button.dataset.week = entry.week;
+      button.setAttribute('aria-label', words().week(week.week) + ', ' + said.dates + ' ' + said.text);
+      button.appendChild(symbol(entry.level));
+      item.appendChild(button);
       strip.appendChild(item);
       var style = window.getComputedStyle(item);
       [[tops, '--a'], [lows, '--b']].forEach(function (pair) {
@@ -381,10 +422,11 @@
       if (month !== before && i < weeks.length - 1) {
         var next = weeks[i + 1] && new Date(T.weekOf(weeks[i + 1].week).from.getTime() + 3 * 864e5).getUTCMonth();
         if (i || next === month) {
-          var label = make('span', null, words().months[month]);
+          var label = make('span', i ? 'begins' : 'first', words().months[month]);
           label.style.left = i * share + '%';
           months.appendChild(label);
         }
+        if (i) { months.appendChild(make('i', 'tick')).style.left = i * share + '%'; }     /* a month begins here */
       }
       before = month;
     });
@@ -394,11 +436,12 @@
     thinMonths();
     strip.style.setProperty('--tops', 'linear-gradient(90deg,' + tops.join(',') + ')');
     strip.style.setProperty('--lows', 'linear-gradient(90deg,' + lows.join(',') + ')');
+    paintWeek();
   }
 
   /* With large text the names of the months may touch: the later one stays. */
   function thinMonths() {
-    var names = Array.prototype.slice.call($('strip-months').children).reverse(), edge = Infinity;
+    var names = Array.prototype.slice.call($('strip-months').querySelectorAll('span')).reverse(), edge = Infinity;
     names.forEach(function (name) {
       name.hidden = false;
       var range = document.createRange();
@@ -428,14 +471,15 @@
   function buildMap() {
     var box = $('map');
     box.textContent = '';
-    var frame = map.inset.frame;
+    var frame = map.inset.frame, region = map.inset.region;
     var svg = draw(box, 'svg', { viewBox: '0 0 ' + map.size.join(' '), 'aria-hidden': 'true', focusable: 'false' });
     var land = draw(svg, 'g', { 'class': 'land' });
     map.areas.forEach(function (area) { draw(land, 'path', { d: area.d, 'data-place': area.id }); });
     draw(land, 'path', { d: '', 'class': 'chosen-line' });
 
+    /* the enlarged south, under the coast */
     var clip = draw(draw(svg, 'defs', {}), 'clipPath', { id: 'inset-clip' });
-    var shape = { x: frame[0], y: frame[1], width: frame[2], height: frame[3], rx: 44 };
+    var shape = { x: frame[0], y: frame[1], width: frame[2], height: frame[3], rx: 36 };
     draw(clip, 'rect', shape);
     var inset = draw(svg, 'g', { 'clip-path': 'url(#inset-clip)' });
     draw(inset, 'rect', shape).setAttribute('class', 'inset-sea');
@@ -443,55 +487,74 @@
     var near = draw(inset, 'g', { 'class': 'land' });
     map.inset.areas.forEach(function (area) { draw(near, 'path', { d: area.d, 'data-place': area.id }); });
     draw(near, 'path', { d: '', 'class': 'chosen-line' });
-    map.inset.areas.forEach(function (area) {
-      if (area.from) { draw(inset, 'path', { d: 'M' + area.from.join(' ') + 'L' + area.x + ' ' + area.y, 'class': 'inset-line', 'data-line': area.id }); }
-    });
     draw(svg, 'rect', shape).setAttribute('class', 'inset-frame');
-    box.appendChild(make('p', 'reading')).setAttribute('aria-hidden', 'true');
+    /* the frame round the same piece of the map, and a line from each of its lower corners to the box */
+    draw(svg, 'rect', { x: region[0], y: region[1], width: region[2], height: region[3], rx: 8, 'class': 'region' });
+    [[region[0], frame[0] + 24], [region[0] + region[2], frame[0] + frame[2] - 24]].forEach(function (side) {
+      draw(svg, 'path', { d: 'M' + side[0] + ' ' + (region[1] + region[3]) + 'L' + side[1] + ' ' + (frame[1] + 2), 'class': 'region-line' });
+    });
 
+    function put(element, x, y) {
+      element.style.left = x / map.size[0] * 100 + '%';
+      element.style.top = y / map.size[1] * 100 + '%';
+      return box.appendChild(element);
+    }
+    box.appendChild(make('p', 'hint'));
+    box.appendChild(make('div', 'map-key')).setAttribute('aria-hidden', 'true');
     /* from north to south, so that the reading order makes sense */
-    map.areas.concat(map.inset.areas).filter(function (area) { return area.x !== undefined; })
-      .sort(function (a, b) { return a.y - b.y; })
-      .forEach(function (area) {
-        var pin = make('button', 'pin');
-        pin.type = 'button';
-        pin.dataset.place = area.id;
-        pin.style.left = area.x / map.size[0] * 100 + '%';
-        pin.style.top = area.y / map.size[1] * 100 + '%';
-        box.appendChild(pin);
-      });
+    spots().sort(function (a, b) { return a.y - b.y; }).forEach(function (area) {
+      var pin = put(make('button', 'pin'), area.x, area.y);
+      pin.type = 'button';
+      pin.dataset.place = area.id;
+    });
+    put(make('p', 'south-title'), frame[0], frame[1]);
+    map.inset.areas.forEach(function (area) {
+      var name = put(make('span', 'area-name'), area.x, area.y);
+      name.dataset.place = area.id;
+      name.setAttribute('aria-hidden', 'true');              /* the icon tells it to a screen reader */
+    });
+    var bubble = box.appendChild(make('div', 'bubble'));
+    bubble.setAttribute('aria-hidden', 'true');
+    if (window.ResizeObserver) {
+      var sizes = new ResizeObserver(placeBubble);
+      sizes.observe(box);
+      sizes.observe(bubble);                                  /* its text widens when the font arrives */
+    }
     paintMap();
   }
 
-  /* On the map of one disease an area without a measurement of its own has no icon, only a faint fill. */
-  function notMeasured(id) { return state.layer !== 'all' && isBorrowed(id, state.layer); }
+  /* Every area with the place of its icon; those of Uusimaa stand in the enlarged south. */
+  function spots() { return map.areas.concat(map.inset.areas).filter(function (area) { return area.x !== undefined; }); }
 
   function paintMap() {
-    var box = $('map');
-    var pins = box.querySelectorAll('.pin');
-    pins.forEach(function (pin) {
-      var id = pin.dataset.place;
-      var now = data.now[id];
-      var line = box.querySelector('[data-line="' + id + '"]');
-      pin.hidden = !now || notMeasured(id);
-      if (line) { line.setAttribute('visibility', pin.hidden ? 'hidden' : 'visible'); }
+    var box = $('map'), w = words();
+    $('map-title').textContent = w.byArea(w[state.layer]);
+    box.querySelector('.hint').textContent = w.tap;
+    box.querySelector('.south-title').textContent = w.south;
+    box.querySelector('.south-title').classList.remove('under');
+    box.querySelectorAll('.pin').forEach(function (pin) {
+      var id = pin.dataset.place, now = data.now[id];
+      pin.hidden = !now || isBorrowed(id, state.layer);        /* without a figure of its own the area is only faint */
       if (pin.hidden) { return; }
-      var t = state.layer === 'all' ? now.overall : now[state.layer];
-      var borrowed = isBorrowed(id, state.layer);
-      var chosen = id === state.place;
-      pin.className = 'pin ' + sky(t.level) + (borrowed ? ' borrowed' : '');
-      pin.setAttribute('aria-label', state.layer === 'all' ? describeAll(id) : describe(placeName(id), t.level, t.dir));
+      var t = now[state.layer], chosen = id === state.place;
+      pin.className = 'pin ' + sky(t.level);
+      pin.setAttribute('aria-label', describe(placeName(id), t.level, t.dir));
       pin.setAttribute('aria-pressed', String(chosen));
       pin.tabIndex = chosen ? 0 : -1;
       pin.textContent = '';
-      pin.appendChild(symbol(t.level, '', borrowed));
+      pin.appendChild(symbol(t.level));
     });
-    paintReading();
+    box.querySelectorAll('.area-name').forEach(function (name) {
+      var town = T.towns(name.dataset.place, state.lang)[0];
+      name.classList.toggle('alone', box.querySelector('.pin[data-place="' + name.dataset.place + '"]').hidden);
+      name.textContent = placeName(name.dataset.place);
+      if (town) { name.appendChild(make('small', null, town)); }
+    });
     var seen = box.querySelectorAll('.pin:not([hidden])');
     if (!box.querySelector('.pin[tabindex="0"]:not([hidden])') && seen.length) { seen[0].tabIndex = 0; }
     box.querySelectorAll('path[data-place]').forEach(function (path) {
       var id = path.dataset.place;
-      path.setAttribute('class', (id === state.place ? 'on ' : '') + (has(data.now, id) && notMeasured(id) ? 'faint' : ''));
+      path.setAttribute('class', (id === state.place ? 'on ' : '') + (has(data.now, id) && isBorrowed(id, state.layer) ? 'faint' : ''));
     });
     box.querySelectorAll('.chosen-line').forEach(function (line) {
       var path = line.parentNode.querySelector('path.on');
@@ -499,25 +562,68 @@
     });
     paintLayers();
     paintKey();
+    paintBubble();
   }
 
-  /* The chosen area in the chosen layer, written in the empty corner of the map. */
-  function paintReading() {
-    var box = $('map').querySelector('.reading');
-    var now = data.now[state.place];
-    var t = state.layer === 'all' ? now.overall : now[state.layer];
-    box.textContent = '';
-    box.appendChild(make('b', null, placeName(state.place)));
-    var line = make('span', 'level', levelWord(t.level));
-    if (known(t.dir)) { line.appendChild(arrow(t.dir)); }
-    box.appendChild(line);
-    if (state.layer === 'all') { paintWorst(box, state.place, 'names', ', '); }
-    if (notMeasured(state.place)) {
-      var note = make('span', 'whole');
-      note.appendChild(T.icon('finland', null, 'borrowed-mark'));
-      note.appendChild(document.createTextNode(words().national));
-      box.appendChild(note);
+  /* The answer to a tap, in a bubble beside the tapped icon: the area, its level and direction. */
+  function paintBubble() {
+    var bubble = $('map').querySelector('.bubble'), w = words(), t = data.now[state.place][state.layer];
+    bubble.hidden = state.place === 'fi';
+    $('map').querySelector('.hint').hidden = !bubble.hidden;
+    if (bubble.hidden) { return; }
+    var borrowed = isBorrowed(state.place, state.layer);
+    bubble.classList.toggle('borrowed', borrowed);
+    bubble.textContent = '';
+    bubble.appendChild(make('b', null, placeName(state.place)));
+    if (borrowed) { bubble.appendChild(make('span', null, w.notOwn)); }
+    bubble.appendChild(levelLine('span', 'level', borrowed ? upper(w.whole) + ': ' + lower(levelWord(t.level)) : levelWord(t.level), t.dir));
+    bubble.appendChild(make('i', 'tail'));
+    placeBubble();
+  }
+
+  /* Above, below or beside the icon: where it hides the least of the other icons and of the names. It never
+     covers its own icon and never leaves the card. */
+  function placeBubble() {
+    var box = $('map'), bubble = box.querySelector('.bubble');
+    var spot = spots().filter(function (area) { return area.id === state.place; })[0];
+    if (bubble.hidden || !spot) { return; }
+    var base = box.getBoundingClientRect(), card = $('map-card').getBoundingClientRect(), edge = 6;
+    var wide = bubble.offsetWidth, high = bubble.offsetHeight;
+    var room = { left: card.left - base.left + edge, right: card.right - base.left - edge - wide, top: card.top - base.top + edge, bottom: card.bottom - base.top - edge - high };
+    var x = base.width * spot.x / map.size[0], y = base.height * spot.y / map.size[1];
+    var inTheWay = [], half = 0;
+    box.querySelectorAll('.pin:not([hidden]), .area-name, .south-title, .map-key > :not([hidden]), .region').forEach(function (one) {
+      var r = one.getBoundingClientRect(), pin = one.classList.contains('pin');
+      if (pin) { half = Math.max(half, r.width / 2); }
+      if (!pin || one.dataset.place !== state.place) {
+        inTheWay.push({ left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top, weight: pin ? 3 : 1 });
+      }
+    });
+    var gap = (half || 20) + 11, best = null;
+    function consider(left, top, cost) {
+      if (left < room.left - 0.5 || left > room.right + 0.5 || top < room.top || top > room.bottom) { return; }
+      inTheWay.forEach(function (r) {
+        var over = Math.max(0, Math.min(r.right, left + wide) - Math.max(r.left, left)) * Math.max(0, Math.min(r.bottom, top + high) - Math.max(r.top, top));
+        cost += r.weight * over / ((r.right - r.left) * (r.bottom - r.top) || 1);
+      });
+      if (!best || cost < best.cost) { best = { left: left, top: top, cost: cost }; }
     }
+    [0.5, 0.2, 0.8].forEach(function (share, i) {
+      var left = Math.max(room.left, Math.min(room.right, x - wide * share));
+      consider(left, y - gap - high, 0.1 * i);
+      consider(left, y + gap, 0.1 * i + 0.2);                 /* a finger hides what stands below it */
+      consider(x + gap, y - high * share, 0.1 * i + 0.1);
+      consider(x - gap - wide, y - high * share, 0.1 * i + 0.1);
+    });
+    if (!best) { return; }
+    bubble.style.left = best.left + 'px';
+    bubble.style.top = best.top + 'px';
+    var tail = bubble.querySelector('.tail');
+    tail.style.left = Math.max(0, Math.min(wide, x - best.left)) + 'px';
+    tail.style.top = Math.max(0, Math.min(high, y - best.top)) + 'px';
+    /* the title of the enlarged south goes where the bubble would cut through its letters: its box has 3 empty pixels above them and 2 below */
+    var title = box.querySelector('.south-title'), t = title.getBoundingClientRect(), b = bubble.getBoundingClientRect();
+    title.classList.toggle('under', t.left < b.right && b.left < t.right && t.top + 3 < b.bottom && b.top < t.bottom - 2);
   }
 
   function paintLayers() {
@@ -525,7 +631,7 @@
     if (box.dataset.lang === state.lang) { return; }
     box.dataset.lang = state.lang;
     box.querySelectorAll('label').forEach(function (label) { label.remove(); });
-    TILES.concat('all').forEach(function (name) {
+    TILES.forEach(function (name) {
       var label = make('label');
       var input = make('input');
       input.type = 'radio';
@@ -533,11 +639,11 @@
       input.value = name;
       input.checked = state.layer === name;
       input.addEventListener('change', function () {
-        var now = data.now[state.place];
-        var t = name === 'all' ? now.overall : now[name];
+        var w = words(), t = data.now[state.place][name], borrowed = isBorrowed(state.place, name);
         state.layer = name;
         paintMap();
-        $('say').textContent = words()[name] + '. ' + describe(placeName(state.place), t.level, t.dir, isBorrowed(state.place, name));
+        $('say').textContent = w.byArea(w[name]) + '. ' + (borrowed ? placeName(state.place) + ': ' + lower(w.notOwn) + '. ' : '') +
+          describe(borrowed ? upper(w.whole) : placeName(state.place), t.level, t.dir);
       });
       label.appendChild(input);
       label.appendChild(make('span', null, words()[name]));
@@ -545,30 +651,24 @@
     });
   }
 
+  /* Beside Lapland, where there is no land: the five steps with their words, and what a faint area means. */
   function paintKey() {
-    var box = $('map-key'), w = words();
+    var box = $('map').querySelector('.map-key'), w = words();
     box.textContent = '';
-    var row = make('span', 'steps');
+    function row(sign, text) {
+      var line = box.appendChild(make('span'));
+      line.appendChild(sign);
+      line.appendChild(make('span', null, text));
+      return line;
+    }
     for (var i = 0; i < 5; i++) {
-      var step = make('span', 'step s' + i);
-      step.appendChild(symbol(i));
-      step.title = w.levels[i];
-      row.appendChild(step);
+      var disc = make('span', 'disc s' + i);
+      disc.appendChild(symbol(i));
+      row(disc, w.levels[i]);
     }
-    row.setAttribute('aria-hidden', 'true');
-    box.appendChild(row);
-    var ends = make('span', 'ends');
-    ends.appendChild(make('span', null, w.levels[0]));
-    ends.appendChild(make('span', null, w.levels[4]));
-    box.appendChild(ends);
-    var hollow = box.parentNode.querySelector('.pin.borrowed:not([hidden])');
-    if (hollow || box.parentNode.querySelector('.land .faint')) {
-      var note = make('span', 'borrowed-key');
-      note.appendChild(make('i', hollow ? 'borrowed-disc' : 'faint-key'));
-      note.appendChild(T.icon('finland', null, 'borrowed-mark'));
-      note.appendChild(make('span', null, w.national));
-      box.appendChild(note);
-    }
+    var note = row(make('i', 'swatch'), w.notOwn);
+    note.className = 'not-own';
+    note.hidden = !$('map').querySelector('.land .faint');
   }
 
   /* A tap goes to the nearest icon, or to the area under the finger. */
@@ -586,31 +686,32 @@
   }
 
   function onMapClick(event) {
-    var pin = event.target.closest('.pin');
-    var id = event.detail === 0 && pin ? pin.dataset.place : placeUnder(event);
+    if (event.target.closest('.bubble')) { return; }
+    var pin = event.target.closest('.pin'), name = event.target.closest('.area-name');
+    var id = name ? name.dataset.place : event.detail === 0 && pin ? pin.dataset.place : placeUnder(event);
     if (!id) { return; }
     choosePlace(id === state.place ? 'fi' : id);
     var chosen = $('map').querySelector('.pin[data-place="' + id + '"]');
     if (pin && chosen) { chosen.focus({ preventScroll: true }); }
   }
 
-  /* The arrow keys move to the next icon in that direction; Enter chooses it. */
-  function onMapKey(event) {
-    var way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    var from = event.target.closest('.pin');
-    if (!way || !from) { return; }
-    event.preventDefault();
+  /* On the map and on the strip the arrow keys move to the next icon in that direction; Enter chooses it. */
+  function moveFocus(event) {
+    var to = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    var from = event.target.closest('button');
+    if (!to || !from) { return; }
     var here = from.getBoundingClientRect(), best = null, least = Infinity;
-    $('map').querySelectorAll('.pin:not([hidden])').forEach(function (pin) {
-      if (pin === from) { return; }
-      var there = pin.getBoundingClientRect();
+    event.currentTarget.querySelectorAll('button:not([hidden])').forEach(function (button) {
+      if (button === from) { return; }
+      var there = button.getBoundingClientRect();
       var dx = there.left - here.left, dy = there.top - here.top;
-      var along = dx * way[0] + dy * way[1], aside = Math.abs(dx * way[1]) + Math.abs(dy * way[0]);
+      var along = dx * to[0] + dy * to[1], aside = Math.abs(dx * to[1]) + Math.abs(dy * to[0]);
       if (along <= 4) { return; }
       var cost = along + 2.2 * aside;
-      if (cost < least) { least = cost; best = pin; }
+      if (cost < least) { least = cost; best = button; }
     });
     if (best) {
+      event.preventDefault();
       from.tabIndex = -1;
       best.tabIndex = 0;
       best.focus();
@@ -641,17 +742,34 @@
       disc.appendChild(symbol(t.level));
       item.appendChild(disc);
       item.appendChild(T.icon(SIGNS[name] || 'cough', null, 'sign'));
-      var label = make('span', 'season-name');
-      label.appendChild(make('span', null, words()[name]));
-      if (found.borrowed) { label.appendChild(T.icon('finland', null, 'borrowed-mark')); }
       var text = make('span', 'season-text');
-      text.appendChild(label);
-      text.appendChild(known(t.level) ? steps(t.level) : make('span', 'no-data', words().noData));
+      text.appendChild(make('span', 'season-name', words()[name]));
+      if (found.borrowed) { text.appendChild(make('span', 'whole', words().whole)); }
+      if (known(t.level)) {
+        var level = make('span', 'season-level');
+        level.appendChild(steps(t.level));
+        level.appendChild(way(t.dir));
+        text.appendChild(level);
+      } else {
+        text.appendChild(make('span', 'no-data', words().noData));
+      }
       item.appendChild(text);
-      if (known(t.level)) { item.appendChild(arrow(t.dir, null, 'way') || T.icon('none', null, 'way no-way')); }
+      item.appendChild(opensSign());
       opens(item, name);
       list.appendChild(item);
     });
+  }
+
+  /* Shares as whole percentages that add up to 100: what the rounding down leaves over goes to the largest remainders. */
+  function percentages(shares) {
+    var total = shares.reduce(function (sum, one) { return sum + one; }, 0) || 1;
+    var exact = shares.map(function (one) { return +(100 * one / total).toFixed(6); });
+    var whole = exact.map(Math.floor);
+    var left = 100 - whole.reduce(function (sum, one) { return sum + one; }, 0);
+    exact.map(function (one, i) { return i; }).sort(function (a, b) {
+      return +(exact[b] - whole[b]).toFixed(6) - +(exact[a] - whole[a]).toFixed(6) || exact[b] - exact[a];
+    }).slice(0, left).forEach(function (i) { whole[i]++; });
+    return whole;
   }
 
   function paintQuick() {
@@ -663,10 +781,10 @@
     if (card.hidden) { return; }
     var share = latest.share;
     var parts = [['flu', (share.flu_a || 0) + (share.flu_b || 0)], ['covid', share.covid || 0], ['rsv', share.rsv || 0], ['other', share.other || 0]];
-    var bar = make('div', 'parts');
+    var bar = make('div', 'parts'), shown = percentages(parts.map(function (part) { return part[1]; }));
     bar.setAttribute('aria-hidden', 'true');
     var key = make('ul', 'parts-key');
-    parts.forEach(function (part) {
+    parts.forEach(function (part, i) {
       if (!part[1]) { return; }
       var piece = make('span', 'part v-' + part[0]);
       piece.style.flex = part[1] + ' 1 0';
@@ -674,7 +792,7 @@
       var item = make('li');
       item.appendChild(make('i', 'v-' + part[0]));
       item.appendChild(make('span', null, words()[part[0]]));
-      item.appendChild(make('b', null, Math.round(part[1] * 100) + (state.lang === 'fi' ? '\u00a0%' : '%')));
+      item.appendChild(make('b', null, shown[i] + (state.lang === 'fi' ? '\u00a0%' : '%')));
       key.appendChild(item);
     });
     box.appendChild(bar);
@@ -686,32 +804,31 @@
     foot.textContent = '';
     foot.hidden = false;
     var list = make('ul');
+    list.appendChild(make('li')).appendChild(make('b', null, w.sources + ':'));        /* or THL is taken for the maker of the page */
     ['lab', 'visits', 'wastewater', 'maripoc'].forEach(function (key) {
       var source = T.sources[key];
-      var updated = data.updated && data.updated[source.updated];
-      if (!updated) { return; }
-      list.appendChild(make('li', null, w[source.name] + ' ' + T.date(T.day(updated), state.lang)));
+      if (data.updated && data.updated[source.updated]) { list.appendChild(make('li', null, w[source.name])); }
     });
     list.appendChild(make('li', null, w.symbols));
+    list.appendChild(make('li', null, w.updated(T.date(T.day(data.generated), state.lang))));
     foot.appendChild(list);
   }
 
   /* ---------- The sheet ---------- */
 
+  /* What the level rests on, and in a second line which weeks it is compared with. */
   function sentence(name, t, national) {
-    var w = words();
-    if (!known(t.level)) { return w.unknown; }
-    var year = T.since[name] || T.sinceDefault;
+    var w = words(), year = T.since[name] || T.sinceDefault, covid = name === 'covid' ? w.covidYears : '';
+    if (!known(t.level)) { return [w.unknown]; }
     /* with a handful of cases the level is held down, and a share of weeks would say more than the data do */
     var counted = name !== 'covid' && name !== 'colds';
     var held = (OWN_EDGES[name] || EDGES).filter(function (edge) { return t.pct >= edge; }).length > t.level && !(t.cases >= 10);
-    if (counted && t.cases === 0 && t.pct === 0) { return w.none; }
-    if (counted && (held || (known(t.cases) && t.cases < 3))) { return w.few; }
-    /* An area is compared with the weeks of the whole country: the sentence says so, and a record of the area
-       need not be the highest in its own chart. */
-    if (t.record && national) { return w.record(year); }
+    if (counted && t.cases === 0 && t.pct === 0) { return [w.none]; }
+    if (counted && (held || (known(t.cases) && t.cases < 3))) { return [w.few]; }
+    /* An area is compared with the weeks of the whole country, so a record there need not be the highest in its own chart. */
+    if (t.record && national) { return [w.record(year), covid]; }
     var weeks = Math.min(99, Math.floor(t.pct));
-    return weeks > 0 ? w.calmer(weeks, year, !national) : w.least(year, !national);
+    return [weeks > 0 ? w.calmer(weeks) : w.least, w.compared(year, !national) + (covid ? '. ' + covid : '')];
   }
 
   function openSheet(name, from) {
@@ -729,9 +846,10 @@
     var title = make('h2', 'sheet-title', w[name]);
     title.id = 'sheet-title';
     names.appendChild(title);
-    var level = make('p', 'sheet-level', levelWord(t.level));
-    if (known(t.dir)) { level.appendChild(arrow(t.dir, w.dirs[t.dir])); }
-    names.appendChild(level);
+    var national = found.borrowed || state.place === 'fi';
+    names.appendChild(make('p', 'sheet-place', national ? w.whole : placeName(state.place))).id = 'sheet-place';
+    names.appendChild(levelLine('p', 'sheet-level', levelWord(t.level), t.dir));
+    if (known(t.dir)) { names.appendChild(make('p', 'sheet-change', w.changes[t.dir])); }
     head.appendChild(names);
     var close = make('button', 'sheet-close');
     close.type = 'button';
@@ -743,16 +861,13 @@
 
     var body = make('div', 'sheet-body');
     sheet.appendChild(body);
-    body.appendChild(make('p', 'sentence', sentence(name, t, found.borrowed || state.place === 'fi')));
-    if (found.borrowed) { body.appendChild(nationalNote()); }
-
-    var chart = make('div', 'chart-place');
-    body.appendChild(chart);
-    var figures = make('dl', 'figures');
-    body.appendChild(figures);
-    var basis = tile ? t.basis : 'lab';
-    if (tile) { paintFigures(figures, t, basis); }
-
+    if (found.borrowed) { body.appendChild(make('p', 'small not-own', placeName(state.place) + ': ' + lower(w.notOwn))); }
+    var said = sentence(name, t, national), basis = tile ? t.basis : 'lab';
+    var first = body.appendChild(make('p', 'sentence', said[0]));
+    if (said[1]) { body.appendChild(make('p', 'small compared', said[1])); }
+    var chart = body.appendChild(make('div', 'chart-place'));
+    var count = countLine(t, basis);
+    if (count) { body.appendChild(count); }
     var sources = sourceLine(basis);
     body.appendChild(sources);
 
@@ -761,10 +876,11 @@
     window.history.pushState({ sheet: name }, '');
     sheet.scrollTop = 0;
 
-    /* the sheet opens at once; the list joins it as soon as its file is here */
+    /* the sheet opens at once; what the disease is and what helps join it as soon as their file is here */
     once('helps.json').then(function (all) {
       var help = all && all[name];
       if (!help) { return; }
+      if (help.what && help.what[state.lang]) { first.before(make('p', 'small what', help.what[state.lang])); }
       if (help.items && help.items.length) { sources.before(helpPart(help)); }
       ((help.sources && help.sources[state.lang]) || []).forEach(function (one, i) {
         if (/^https:\/\//.test(one.url)) { sources.appendChild(outside(one.url, (i ? '' : w.helps + ': ') + one.name)); }
@@ -777,25 +893,27 @@
       var own = found.borrowed || onlySingleCases(places[state.place], basis) ? null : places[state.place];
       var seasons = own || places.fi;
       if (!seasons) { return; }
-      if (!own && !found.borrowed) { chart.appendChild(nationalNote()); }
+      if (!own && !national) { chart.appendChild(make('p', 'chart-whole', upper(w.whole))); }
       var title2 = { lab: w.chartCases, visits: w.chartVisits, wastewater: w.chartRna }[basis];
       var drawn = own ? t : tile ? data.now.fi[name] : data.season.fi[name];         /* whose line it is, and so whose steps */
       T.chart(chart, seasons, {
         lang: state.lang, title: title2, edges: drawn.edges, fog: !known(drawn.level),
         symbols: SYMBOLS.map(function (one, level) { return symbolFile(level, true); })
       });
-      /* the area's own figure, also under the chart of the whole country; none in fog */
-      if (!tile && known(t.level)) { seasonalFigures(figures, found.borrowed ? seasons : places[state.place] || seasons); }
     }).catch(function () {
       if (chart.isConnected) { chart.appendChild(make('p', 'chart-title', w.chartFailed)); }
     });
   }
 
-  function nationalNote() {
-    var note = make('p', 'borrowed-note');
-    note.appendChild(T.icon('finland', null, 'borrowed-mark'));
-    note.appendChild(make('span', null, words().national));
-    return note;
+  /* "44 todettua tapausta viikolla 51 (14.\u201320.12.)": the one figure beside the chart. A second one, per 100 000 or of
+     the virus in wastewater, was compared with the last point of the chart. The seasonal diseases come without a count. */
+  function countLine(t, basis) {
+    if (basis === 'wastewater' || !known(t.cases) || !t.week) { return null; }
+    var w = words(), week = T.weekOf(t.week), line = make('p', 'count');
+    line.appendChild(make('b', null, T.number(t.cases, state.lang, 0)));
+    line.appendChild(document.createTextNode(' ' + (basis === 'visits' ? w.visits : w.cases)(t.cases) + ' ' + w.inWeek(week.week) +
+      ' (' + T.dates(week.from, week.to, state.lang) + ')'));
+    return line;
   }
 
   /* A line that jumps between no case and two is no curve. */
@@ -809,51 +927,13 @@
     return Math.round(highest * people / 100000) < SINGLE_CASES;
   }
 
-  function figure(list, value, label) {
-    if (!value) { return; }
-    var pair = make('div');
-    pair.appendChild(make('dt', null, label));
-    pair.appendChild(make('dd', null, value));
-    list.appendChild(pair);
-  }
-
-  function weekLine(list, week, from, to) {
-    if (list.children.length) { list.before(make('p', 'figures-week', words().week(week) + ', ' + T.dates(from, to, state.lang))); }
-  }
-
-  function paintFigures(list, t, basis) {
-    var w = words();
-    if (basis === 'wastewater') {
-      figure(list, T.number(t.rna, state.lang, 0), w.rna);
-    } else {
-      figure(list, T.number(t.cases, state.lang, 0), (basis === 'visits' ? w.visits : w.cases)(t.cases));
-      figure(list, T.number(t.per100k, state.lang), w.per);
-    }
-    if (t.week) {
-      var week = T.weekOf(t.week);
-      weekLine(list, week.week, week.from, week.to);
-    }
-  }
-
-  function seasonalFigures(list, seasons) {
-    var year = Math.max.apply(null, Object.keys(seasons).map(Number));
-    var pairs = seasons[year];
-    var latest = pairs && pairs[pairs.length - 1];
-    if (!latest) { return; }
-    var monday = T.monday(latest[0] >= 27 ? year : year + 1, latest[0]);
-    figure(list, T.number(latest[1], state.lang), words().per);
-    weekLine(list, latest[0], monday, new Date(monday.getTime() + 6 * 864e5));
-  }
-
   function helpPart(help) {
     var part = make('section');
     part.appendChild(make('h3', null, words().helps));
     var list = make('ul', 'help-list');
     help.items.forEach(function (entry) {
       var item = make('li');
-      var tile = make('span');
-      if (T.hasIcon(entry.icon)) { tile.appendChild(T.icon(entry.icon)); }
-      item.appendChild(tile);
+      if (T.hasIcon(entry.icon)) { item.appendChild(T.icon(entry.icon)); }
       item.appendChild(document.createTextNode(entry[state.lang] || entry.fi || ''));
       list.appendChild(item);
     });
@@ -901,8 +981,10 @@
     applyWords();
     if (data) { render(); }
   });
+  $('strip').addEventListener('click', onStripClick);
+  $('strip').addEventListener('keydown', moveFocus);
   $('map').addEventListener('click', onMapClick);
-  $('map').addEventListener('keydown', onMapKey);
+  $('map').addEventListener('keydown', moveFocus);
   $('sheet').addEventListener('close', closed);
   $('sheet').addEventListener('cancel', function (event) { event.preventDefault(); closeSheet(); });
   $('sheet').addEventListener('click', function (event) { if (event.target === event.currentTarget) { closeSheet(); } });
@@ -921,8 +1003,6 @@
   if (window.IntersectionObserver) {
     new IntersectionObserver(function (seen) { $('placebar').classList.toggle('stuck', !seen[0].isIntersecting); })
       .observe(document.querySelector('.top'));
-    new IntersectionObserver(function (seen) { $('placebar').classList.toggle('passed', !seen[0].isIntersecting && seen[0].boundingClientRect.top < 60); },
-      { rootMargin: '-64px 0px 0px 0px' }).observe(document.querySelector('.now-picture'));
   }
 
   start();

@@ -28,6 +28,23 @@ class Advice(unittest.TestCase):
                         self.assertTrue(1 <= len(item[language].split()) <= 3)
                         self.assertLessEqual(len(item[language]), 24)
 
+    def test_every_disease_says_in_one_short_line_what_it_is(self):
+        """For flu, covid and colds the line says what the figure counts."""
+        self.assertEqual(set(HELPS), set(TILES + SEASONAL))
+        for name, advice in HELPS.items():
+            for language in ("fi", "en"):
+                line = advice.get("what", {}).get(language, "")
+                with self.subTest(name, language=language, line=line):
+                    self.assertTrue(4 <= len(line.split()) <= 14)
+                    self.assertLessEqual(len(line), 120)
+                    self.assertRegex(line, r"^\S[^\n]*\.$")
+
+    def test_what_is_counted_can_be_read_on_a_page_of_thl(self):
+        for name in ("flu", "covid", "colds"):
+            for language in ("fi", "en"):
+                with self.subTest(name, language=language):
+                    self.assertTrue(any(link["url"].startswith("https://thl.fi/") for link in HELPS[name]["sources"][language]))
+
     def test_the_page_has_every_icon(self):
         for name, advice in HELPS.items():
             for item in advice["items"]:
@@ -54,7 +71,8 @@ class Advice(unittest.TestCase):
         for name, advice in HELPS.items():
             for language in ("fi", "en"):
                 links = advice["sources"][language]
-                self.assertTrue(1 <= len(links) <= 2, name)
+                self.assertTrue(1 <= len(links) <= 3, name)
+                self.assertEqual(len({link["url"] for link in links}), len(links), name)
                 for link in links:
                     with self.subTest(name, url=link["url"]):
                         self.assertIn(re.match(r"https://([^/]+)/", link["url"]).group(1), HOSTS)

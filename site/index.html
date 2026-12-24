@@ -49,7 +49,6 @@
       <span class="place-name" id="place-name" aria-hidden="true" data-t="loading">Haetaan tietoja…</span>
       <select id="place"><option data-t="loading">Haetaan tietoja…</option></select>
     </label>
-    <div class="mini" id="mini" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -58,13 +57,9 @@
   <section class="now" id="now" aria-labelledby="now-word">
     <div class="now-picture">
       <span class="now-icon" id="now-icon"></span>
-      <span class="now-arrow" id="now-arrow"></span>
+      <span class="now-arrow" id="now-arrow" aria-hidden="true"></span>
     </div>
-    <div class="now-text">
-      <h2 class="now-word" id="now-word">&nbsp;</h2>
-      <div class="people" id="people" aria-hidden="true"></div>
-      <p class="people-text" id="people-text"></p>
-    </div>
+    <h2 class="now-word" id="now-word">&nbsp;</h2>
   </section>
 
   <section class="tiles-part" aria-labelledby="tiles-title">
@@ -74,26 +69,33 @@
     <p class="old" id="old" hidden></p>
   </section>
 
+  <section class="card people-card" id="people-card" aria-labelledby="people-title">
+    <h2 class="card-title" id="people-title">&nbsp;</h2>
+    <div class="people" id="people" aria-hidden="true"></div>
+    <p class="small" id="people-text"></p>
+  </section>
+
   <section class="card weeks" aria-labelledby="weeks-title">
-    <h2 class="card-title" id="weeks-title" data-t="weeks">Viime viikot, kaikki taudit</h2>
+    <h2 class="card-title" id="weeks-title" data-t="weeks">Kunkin viikon pahin tauti</h2>
     <ol class="strip" id="strip"></ol>
     <div class="strip-months" id="strip-months" aria-hidden="true"></div>
+    <p class="strip-week" id="strip-week" hidden></p>
   </section>
 
   <section class="card map-card" id="map-card" aria-labelledby="map-title">
-    <h2 class="card-title" id="map-title" data-t="map">Kartta</h2>
+    <h2 class="card-title" id="map-title">&nbsp;</h2>
     <fieldset class="layers" id="layers"><legend class="vh" data-t="map">Kartta</legend></fieldset>
     <div class="map" id="map" role="group" aria-labelledby="map-title"></div>
-    <div class="map-key" id="map-key"></div>
   </section>
 
   <section class="card season" id="season" aria-labelledby="season-title" hidden>
-    <h2 class="card-title" id="season-title" data-t="season">Kauden taudit</h2>
+    <h2 class="card-title" id="season-title" data-t="season">Myös liikkeellä</h2>
     <div class="season-list" id="season-list"></div>
   </section>
 
   <section class="card quick" id="quick" aria-labelledby="quick-title" hidden>
-    <h2 class="card-title" id="quick-title" data-t="quick">Positiiviset pikatestit nyt</h2>
+    <h2 class="card-title" id="quick-title" data-t="quick">Yleisimmät pikatesteissä</h2>
+    <p class="small" data-t="quickNote">Osuus positiivisista testeistä, koko Suomi</p>
     <div id="quick-bar"></div>
   </section>
 
@@ -105,6 +107,6 @@
 
 <p class="vh" id="say" aria-live="polite"></p>
 
-<dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title sheet-place"></dialog>
 </body>
 </html>

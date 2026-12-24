@@ -141,12 +141,12 @@
           d += (before === null || p.at - before > 5 ? 'M' : 'L') + scaleX(p.at).toFixed(1) + ' ' + scaleY(p.value).toFixed(1);
           before = p.at;
         });
-        draw(svg, 'path', { d: d, 'class': className });
+        draw(svg, 'path', { d: d, 'class': className, 'data-season': line.season });
       }
-      /* Does the line of this season run through this box? */
-      function crosses(from, to, up, down) {
-        return current.points.some(function (p, i) {
-          var q = current.points[i + 1];
+      /* Does the line run through this box? */
+      function crosses(line, from, to, up, down) {
+        return line.points.some(function (p, i) {
+          var q = line.points[i + 1];
           return q && scaleX(q.at) > from && scaleX(p.at) < to && scaleY(Math.min(p.value, q.value)) > up && scaleY(Math.max(p.value, q.value)) < down;
         });
       }
@@ -156,12 +156,6 @@
       trace(current, 'halo');
       trace(current, 'this-season');
 
-      var name = null;
-      if (highest) {
-        var hx = scaleX(highest.point.at), hy = scaleY(highest.point.value) - 7;
-        var side = hx > width - right - 30 ? 'end' : hx < left + 40 ? 'start' : 'middle';
-        name = draw(svg, 'text', { x: hx, y: Math.max(11, hy), 'text-anchor': side, 'class': 'name' }, seasonName(highest.line.season));
-      }
       var ex = scaleX(last.at), ey = scaleY(last.value);
       var dot = draw(svg, 'circle', { cx: ex, cy: ey, r: 5.5, 'class': 'dot' });
       /* The word "now" and no figure: this is a two-week mean, and under the chart stands that of the latest week.
@@ -171,7 +165,7 @@
       var now = draw(svg, 'text', { x: ex - 11, y: Math.max(14, ey + 1), 'text-anchor': 'end', 'class': 'last' },
         options.fog ? words.weekShort(last.week) : words.now);
       var word = now.getBBox();
-      if (word.x < left + 4 || crosses(word.x - 4, word.x + word.width + 2, ey - 13, ey + 5)) {
+      if (word.x < left + 4 || crosses(current, word.x - 4, word.x + word.width + 2, ey - 13, ey + 5)) {
         if (ex + 11 + word.width <= width - right) {
           now.setAttribute('x', ex + 11);
           now.setAttribute('text-anchor', 'start');
@@ -180,9 +174,40 @@
           now.setAttribute('y', Math.max(14, ey - 12));
         }
       }
-      /* where the present reaches the old peak, only the present is named */
-      var under = name && name.getBBox();
-      if (name && (touch(name, now) || touch(name, dot) || crosses(under.x, under.x + under.width, under.y, hy + 10))) { name.remove(); }
+      /* One or two earlier lines each have their name: above the peak, or where that place is taken, at the next highest
+         point of the line that has room above, below or beside it. Of more lines only the highest has a name, at its
+         peak; where the present reaches that peak, only the present is named. */
+      var every = earlier.length <= 2, taken = [dot.getBBox(), now.getBBox()];
+      function distance(line, x, y) {
+        return Math.min.apply(null, line.points.map(function (p) { return Math.hypot(scaleX(p.at) - x, scaleY(p.value) - y); }));
+      }
+      (every ? earlier : [highest.line]).forEach(function (line) {
+        var name = draw(svg, 'text', { x: 0, y: 0, 'text-anchor': 'middle', 'class': 'name', 'data-season': line.season }, seasonName(line.season));
+        var size = name.getBBox(), half = size.width / 2, best = null;
+        line.points.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, every ? undefined : 1).forEach(function (p, i) {
+          [[0, -7], [0, 17], [half + 8, 5], [-half - 8, 5]].slice(0, every ? 4 : 1).forEach(function (off, k) {
+            var x = Math.max(left + 4 + half, Math.min(width - right - half, scaleX(p.at) + off[0]));
+            var y = Math.max(11, scaleY(p.value) + off[1]), cost = i / 100 + k / 10;
+            var place = { x: x - half, y: y + size.y, width: size.width, height: size.height };
+            /* from the word to its point: the line of this season must not run between them either */
+            var up = Math.min(place.y, scaleY(p.value) - 3), down = Math.max(place.y + place.height, scaleY(p.value) + 3);
+            if (taken.some(function (other) { return touch(place, other); }) || down > HEIGHT - BOTTOM) { cost += 100; }
+            if (crosses(current, place.x, place.x + place.width, up, down)) { cost += 50; }
+            if (every) {
+              earlier.forEach(function (other) {
+                var middle = place.y + place.height / 2;
+                if (crosses(other, place.x, place.x + place.width, place.y + 2, place.y + place.height - 2)) { cost += 10; }
+                if (other !== line && distance(other, x, middle) <= distance(line, x, middle)) { cost += 20; }
+              });
+            }
+            if (!best || cost < best.cost) { best = { x: x, y: y, cost: cost, place: place }; }
+          });
+        });
+        if (!every && best.cost >= 50) { name.remove(); return; }
+        name.setAttribute('x', best.x);
+        name.setAttribute('y', best.y);
+        taken.push(best.place);
+      });
       spots = draw(svg, 'g', {});
       plot.appendChild(tip);
     }
@@ -251,12 +276,12 @@
       }).observe(plot);
     }
 
-    box.appendChild(table(current, earlier, words, lang));
+    box.appendChild(table(current, earlier, options.title, words, lang));
     return true;
   };
 
-  function touch(one, other) {
-    var a = one.getBBox(), b = other.getBBox(), gap = 8;
+  function touch(a, b) {
+    var gap = 8;
     return a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height && b.y < a.y + a.height;
   }
 
@@ -265,25 +290,30 @@
     return step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
   }
 
-  /* The same numbers as a table, built when it is opened. */
-  function table(current, earlier, words, lang) {
-    var details = T.make('details', 'numbers');
-    details.appendChild(T.make('summary', null, words.table));
+  /* The same numbers as a table, built when it is opened. It opens at the present week, with the weeks before it
+     above; shadows at its edges show that there is more. */
+  function table(current, earlier, title, words, lang) {
+    var details = T.make('details', 'numbers'), summary = T.make('summary', null, words.table);
+    summary.appendChild(T.icon('chevron'));
+    details.appendChild(summary);
     details.addEventListener('toggle', function () {
       if (!details.open || details.children.length > 1) { return; }
-      var lines = [current].concat(earlier.slice().reverse());
-      var scroll = T.make('div', 'numbers-scroll');
+      var lines = [current].concat(earlier.slice().reverse()), present = current.points[current.points.length - 1].week;
+      var caption = T.make('p', 'numbers-title', title);
+      caption.id = 'numbers-title';
+      var box = T.make('div', 'numbers-box'), scroll = T.make('div', 'numbers-scroll');
       scroll.tabIndex = 0;
       scroll.setAttribute('role', 'region');
-      scroll.setAttribute('aria-label', words.table);
+      scroll.setAttribute('aria-labelledby', caption.id);
       var grid = T.make('table');
+      grid.setAttribute('aria-labelledby', caption.id);
       var head = grid.createTHead().insertRow();
-      [words.weekHead].concat(lines.map(function (line) { return seasonName(line.season); })).forEach(function (name, i) {
-        var cell = T.make('th', i === 1 ? 'is-now' : null, name);
+      [words.weekHead, words.mondayHead].concat(lines.map(function (line) { return seasonName(line.season); })).forEach(function (name, i) {
+        var cell = T.make('th', { 1: 'monday', 2: 'is-now' }[i], name);
         cell.scope = 'col';
         head.appendChild(cell);
       });
-      var body = grid.createTBody();
+      var body = grid.createTBody(), nowRow = null;
       for (var i = 0; i < 53; i++) {
         var week = i < 27 ? 27 + i : i - 26;               /* 27 to 53, then 1 to 26 */
         var found = lines.map(function (line) { return inWeek(line, week); });
@@ -292,12 +322,30 @@
         var name = T.make('th', null, String(week));
         name.scope = 'row';
         row.appendChild(name);
+        /* the Monday of the week in this season; a week 53 that it does not have is there for an earlier one */
+        var monday = T.monday(week >= 27 ? current.season : current.season + 1, week);
+        row.appendChild(T.make('td', 'monday', week === 53 && place(current.season, 53) === place(current.season, 1) ? '\u2013' : T.date(monday, lang)));
+        if (week === present) { nowRow = row; row.setAttribute('aria-current', 'true'); }
         found.forEach(function (p, i) {
           row.appendChild(T.make('td', i === 0 ? 'is-now' : null, p ? T.number(p.value, lang) : '\u2013'));
         });
       }
       scroll.appendChild(grid);
-      details.appendChild(scroll);
+      box.appendChild(scroll);
+      details.appendChild(caption);
+      details.appendChild(box);
+
+      function edges() {
+        box.classList.toggle('more-above', scroll.scrollTop > 2);
+        box.classList.toggle('more-below', scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 2);
+        box.classList.toggle('more-right', scroll.scrollWidth - scroll.clientWidth - scroll.scrollLeft > 2);
+      }
+      /* below the present week stands the next one, and a half more */
+      scroll.scrollTop = nowRow.offsetTop + 2.5 * nowRow.offsetHeight - scroll.clientHeight;
+      edges();
+      scroll.addEventListener('scroll', edges, { passive: true });
+      if (window.ResizeObserver) { new ResizeObserver(edges).observe(scroll); }
+      details.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
     return details;
   }
