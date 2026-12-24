@@ -42,6 +42,10 @@
     }).filter(function (line) { return line.points.length; });
   }
 
+  /* The table and the reading match the seasons by the number of the week and not by place: after a week 53
+     every week stands one place later than in the other years. */
+  function inWeek(line, week) { return line.points.filter(function (p) { return p.week === week; })[0] || null; }
+
   function seasonName(year) { return year + '\u2013' + String(year + 1).slice(2); }
 
   /* Round steps for the axis: 1, 2 or 5 times a power of ten, two to four of them. */
@@ -160,34 +164,35 @@
       }
       var ex = scaleX(last.at), ey = scaleY(last.value);
       var dot = draw(svg, 'circle', { cx: ex, cy: ey, r: 5.5, 'class': 'dot' });
-      /* The figure stands beside the dot, on the side of the weeks gone by. Where this season's own line
+      /* The word "now" and no figure: this is a two-week mean, and under the chart stands that of the latest week.
+         In fog the last point may be weeks old, and carries its week instead.
+         The word stands beside the dot, on the side of the weeks gone by. Where this season's own line
          would run through it, it stands on the other side; without room there, above the dot. */
-      var value = draw(svg, 'text', { x: ex - 11, y: Math.max(14, ey + 1), 'text-anchor': 'end', 'class': 'last' }, T.number(last.value, lang));
-      var figure = value.getBBox();
-      if (figure.x < left + 4 || crosses(figure.x - 4, figure.x + figure.width + 2, ey - 13, ey + 5)) {
-        if (ex + 11 + figure.width <= width - right) {
-          value.setAttribute('x', ex + 11);
-          value.setAttribute('text-anchor', 'start');
+      var now = draw(svg, 'text', { x: ex - 11, y: Math.max(14, ey + 1), 'text-anchor': 'end', 'class': 'last' },
+        options.fog ? words.weekShort(last.week) : words.now);
+      var word = now.getBBox();
+      if (word.x < left + 4 || crosses(word.x - 4, word.x + word.width + 2, ey - 13, ey + 5)) {
+        if (ex + 11 + word.width <= width - right) {
+          now.setAttribute('x', ex + 11);
+          now.setAttribute('text-anchor', 'start');
         } else {
-          value.setAttribute('x', ex + 6);
-          value.setAttribute('y', Math.max(14, ey - 12));
+          now.setAttribute('x', ex + 6);
+          now.setAttribute('y', Math.max(14, ey - 12));
         }
       }
       /* where the present reaches the old peak, only the present is named */
       var under = name && name.getBBox();
-      if (name && (touch(name, value) || touch(name, dot) || crosses(under.x, under.x + under.width, under.y, hy + 10))) { name.remove(); }
+      if (name && (touch(name, now) || touch(name, dot) || crosses(under.x, under.x + under.width, under.y, hy + 10))) { name.remove(); }
       spots = draw(svg, 'g', {});
       plot.appendChild(tip);
     }
 
-    function valueAt(line, at) {
-      for (var i = 0; i < line.points.length; i++) { if (line.points[i].at === at) { return line.points[i]; } }
-      return null;
-    }
+    var newYear = place(current.season, 1);
 
     function show(at) {
-      at = Math.max(0, Math.min(WEEKS, at));
-      var rows = [current].concat(earlier.slice().reverse()).map(function (line) { return { line: line, point: valueAt(line, at) }; })
+      at = Math.max(0, Math.min(newYear + 25, at));
+      var week = at < newYear ? 27 + at : at - newYear + 1;
+      var rows = [current].concat(earlier.slice().reverse()).map(function (line) { return { line: line, point: inWeek(line, week) }; })
         .filter(function (row) { return row.point; });
       if (!rows.length) { return hide(); }
       shown = at;
@@ -199,7 +204,7 @@
       if (rows[0].line === current) { draw(spots, 'circle', { cx: x, cy: scaleY(rows[0].point.value), r: 5, 'class': 'dot' }); }
 
       tip.textContent = '';
-      tip.appendChild(T.make('b', null, words.week(rows[0].point.week)));
+      tip.appendChild(T.make('b', null, words.week(week)));
       rows.forEach(function (row) {
         var line = T.make('div', row.line === current ? 'is-now' : null);
         line.appendChild(T.make('i'));
@@ -279,12 +284,12 @@
         head.appendChild(cell);
       });
       var body = grid.createTBody();
-      for (var at = 0; at <= WEEKS; at++) {
-        var found = lines.map(function (line) { return line.points.filter(function (p) { return p.at === at; })[0]; });
-        var any = found.filter(Boolean)[0];
-        if (!any) { continue; }
+      for (var i = 0; i < 53; i++) {
+        var week = i < 27 ? 27 + i : i - 26;               /* 27 to 53, then 1 to 26 */
+        var found = lines.map(function (line) { return inWeek(line, week); });
+        if (!found.some(Boolean)) { continue; }
         var row = body.insertRow();
-        var name = T.make('th', null, String(any.week));
+        var name = T.make('th', null, String(week));
         name.scope = 'row';
         row.appendChild(name);
         found.forEach(function (p, i) {

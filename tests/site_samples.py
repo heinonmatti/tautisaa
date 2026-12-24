@@ -4,6 +4,7 @@ None of the figures are real. `latest()` gives a whole latest.json in which ever
 tile appears; its arguments force a level, so that each sky can be seen.
 """
 
+import datetime
 import json
 import math
 import pathlib
@@ -90,6 +91,12 @@ def latest(force=None, season=("puumala", "norovirus"), updated=None):
     }
 
 
+def season_weeks(year):
+    """From week 27 to week 26. The seasons that start in 2020 and 2026 have a week 53."""
+    last = datetime.date(year, 12, 28).isocalendar()[1]
+    return [*range(27, last + 1), *range(1, 27)]
+
+
 def series():
     """A whole series.json: one winter wave a season, a different height each time."""
     result = {}
@@ -101,10 +108,10 @@ def series():
             seasons = {}
             for year in range(first, 2027):
                 height, top = scale * chance.uniform(0.35, 1), chance.uniform(27, 34)
-                last = 25 if year == 2026 else 52
+                weeks = season_weeks(year)
                 seasons[str(year)] = [
-                    [(27 + i - 1) % 52 + 1, round(height * (0.04 + math.exp(-((i - top) / 5) ** 2)), 2)]
-                    for i in range(last)
+                    [week, round(height * (0.04 + math.exp(-((i - top) / 5) ** 2)), 2)]
+                    for i, week in enumerate(weeks[:25] if year == 2026 else weeks)
                 ]
             by_place[p["id"]] = seasons
         result[name] = by_place

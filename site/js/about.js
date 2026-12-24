@@ -14,9 +14,8 @@
     button.textContent = words.language;
     button.lang = lang === 'fi' ? 'en' : 'fi';
     button.setAttribute('aria-label', words.languageName);
-    ['home', 'back'].forEach(function (id) {
-      document.getElementById(id).href = 'index.html' + (lang === 'en' ? '?lang=en' : '');
-    });
+    /* the area and the language came along in the address, and go back the same way */
+    ['home', 'back'].forEach(function (id) { document.getElementById(id).href = 'index.html' + window.location.search; });
   }
 
   document.querySelectorAll('[data-arrows] [data-dir]').forEach(function (item) {

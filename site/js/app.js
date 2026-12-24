@@ -13,6 +13,8 @@
   var EDGES = [50, 75, 90, 97];                             /* the lower edges of levels 1 to 4, in weeks of a hundred */
   var OWN_EDGES = { flu: [50, 65, 80, 97] };
   var OLD_DAYS = 10;
+  var TOO_OLD_DAYS = 14;                                    /* data older than this are no weather of today */
+  var PATIENCE = 20000;                                     /* milliseconds that a file is waited for */
   var SINGLE_CASES = 10;                                    /* an area whose highest week has fewer cases gets the national chart */
 
   var state = { lang: T.language(), place: 'fi', layer: 'flu' };
@@ -46,10 +48,10 @@
   }
 
   /* Five steps, filled up to the level, so that the level never hangs on the picture alone. */
-  function steps(bar, level) {
-    bar.textContent = '';
+  function steps(level) {
+    var bar = make('span', 'scale');
     bar.setAttribute('aria-hidden', 'true');
-    for (var i = 0; i < 5; i++) { bar.appendChild(make('i', known(level) && i <= level ? 'on' : '')); }
+    for (var i = 0; i < 5; i++) { bar.appendChild(make('i', i <= level ? 'on' : '')); }
     return bar;
   }
 
@@ -76,40 +78,44 @@
       worst.every(function (name) { return now[name] && now[name].from === 'fi'; });
   }
 
-  /* The diseases on the highest level: what the big icon is about. None when all is calm. */
+  /* The diseases on the highest level: what the big icon is about. None when all is calm. A figure for the whole
+     country is named as one, and last, so that its words cannot be read as covering a neighbour. */
   function worstOf(place) {
-    var now = data.now[place].overall;
-    return now.level ? now.worst || [] : [];
+    var now = data.now[place].overall, w = words();
+    var worst = now.level ? now.worst || [] : [];
+    var borrowed = worst.filter(function (name) { return isBorrowed(place, name); });
+    if (worst.length === TILES.length && !borrowed.length) { return [{ text: w.all }]; }
+    return worst.filter(function (name) { return borrowed.indexOf(name) < 0; }).map(function (name) { return { text: w[name] }; })
+      .concat(borrowed.map(function (name) { return { text: w.across(w[name]), borrowed: true }; }));
   }
 
   function paintWorst(parent, place, className, between) {
     var worst = worstOf(place);
     if (!worst.length) { return; }
     var line = make('span', className);
-    if (worst.length === TILES.length) {
-      line.appendChild(make('span', null, words().all));
-    } else {
-      worst.forEach(function (name, i) {
-        if (i) { line.appendChild(document.createTextNode(between)); }
-        var one = make('span', null, words()[name]);
-        if (isBorrowed(place, name)) { one.appendChild(T.icon('finland', words().national, 'borrowed-mark')); }
-        line.appendChild(one);
-      });
-    }
+    worst.forEach(function (one, i) {
+      if (i) { line.appendChild(make('i', null, between)); }
+      var name = make('span', null, one.text);
+      if (one.borrowed) { name.appendChild(T.icon('finland', null, 'borrowed-mark')); }
+      line.appendChild(name);
+    });
     parent.appendChild(line);
   }
 
-  /* "Kymenlaakso, Korona" */
-  function placeAndWorst(place) {
-    var worst = worstOf(place);
-    var names = worst.length === TILES.length ? [words().all] : worst.map(function (name) { return words()[name]; });
-    return [placeName(place)].concat(names).join(', ');
+  /* "Kymenlaakso, Influenssa, Korona koko Suomessa: paljon, nousee". In calm no disease is named, and a figure
+     for the whole country is told at the end. */
+  function describeAll(place) {
+    var now = data.now[place].overall, worst = worstOf(place);
+    var name = [placeName(place)].concat(worst.map(function (one) { return one.text; })).join(', ');
+    return describe(name, now.level, now.dir, !worst.length && isBorrowed(place, 'all'));
   }
 
   /* ---------- Reading the files ---------- */
 
   function read(file) {
-    return fetch('data/' + file, { cache: 'no-cache' }).then(function (answer) {
+    var limit = new AbortController();
+    window.setTimeout(function () { limit.abort(); }, PATIENCE);                    /* does nothing to a file that is here by then */
+    return fetch('data/' + file, { cache: 'no-cache', signal: limit.signal }).then(function (answer) {
       if (!answer.ok) { throw new Error(file + ': ' + answer.status); }
       return answer.json();
     });
@@ -126,12 +132,17 @@
 
   function start() {
     applyWords();
+    linkAbout();
     if (window.history.state) { window.history.replaceState(null, ''); }            /* reloaded with a sheet open */
     early = [0, 1, 2, 3, 4, null].map(function (level) { return [symbol(level), symbol(level, '', true)]; });   /* the icons load before the data is here */
     var first = read('latest.json'), drawing = once('map.json');
     once('helps.json');
     first.then(function (answer) {
       if (!answer || !answer.now || !answer.now.fi || !answer.places) { throw new Error('latest.json: not in the agreed form'); }
+      if (Date.now() - Date.parse(answer.generated) > TOO_OLD_DAYS * 864e5) {
+        message(words().tooOld(T.fullDate(T.day(answer.generated), state.lang)));
+        return;
+      }
       data = answer;
       var asked = new URLSearchParams(window.location.search).get('alue') || T.store('place');
       state.place = has(data.now, asked) ? asked : 'fi';
@@ -144,6 +155,11 @@
 
   function failed(error) {
     if (window.console) { window.console.warn(error); }
+    message(words().failed, words().failedMore);
+  }
+
+  /* A card in place of the weather. */
+  function message(title, more) {
     var box = $('failed');
     document.body.dataset.sky = 'f';
     document.body.classList.add('is-failed');
@@ -152,8 +168,8 @@
     $('placebar').hidden = true;
     box.textContent = '';
     box.appendChild(symbol(null));
-    box.appendChild(make('b', null, words().failed));
-    box.appendChild(make('p', null, words().failedMore));
+    box.appendChild(make('b', null, title));
+    if (more) { box.appendChild(make('p', null, more)); }
     var again = make('button', 'button', words().retry);
     again.type = 'button';
     again.addEventListener('click', function () { window.location.reload(); });
@@ -172,27 +188,31 @@
     button.textContent = w.language;
     button.lang = state.lang === 'fi' ? 'en' : 'fi';
     button.setAttribute('aria-label', w.languageName);
-    $('about').href = 'tietoa.html' + (state.lang === 'en' ? '?lang=en' : '');
   }
 
   /* The address always leads back to the same view. */
   function keep() {
-    T.store('lang', state.lang);
-    T.store('place', state.place);
     var asked = new URLSearchParams(window.location.search);
+    T.store('lang', state.lang);
     if (state.lang === 'en') { asked.set('lang', 'en'); } else { asked.delete('lang'); }
-    if (state.place === 'fi') { asked.delete('alue'); } else { asked.set('alue', state.place); }
+    if (data) {                                             /* until then the place is only asked for, in the address */
+      T.store('place', state.place);
+      if (state.place === 'fi') { asked.delete('alue'); } else { asked.set('alue', state.place); }
+    }
     var text = asked.toString();
     window.history.replaceState(window.history.state, '', window.location.pathname + (text ? '?' + text : '') + window.location.hash);
+    linkAbout();
   }
+
+  /* The view goes along to the About page, and comes back from there. */
+  function linkAbout() { $('about').href = 'tietoa.html' + window.location.search; }
 
   function choosePlace(id) {
     if (!has(data.now, id)) { return; }
     state.place = id;
     keep();
     render();
-    var now = data.now[id].overall;
-    $('say').textContent = describe(placeAndWorst(id), now.level, now.dir);
+    $('say').textContent = describeAll(id);
   }
 
   /* ---------- Painting the page ---------- */
@@ -215,12 +235,11 @@
 
     var word = $('now-word'), seen = make('span', 'seen');
     word.textContent = '';
-    word.appendChild(make('span', 'vh', describe(placeAndWorst(state.place), level, now.overall.dir, isBorrowed(state.place, 'all'))));
+    word.appendChild(make('span', 'vh', describeAll(state.place)));
     seen.setAttribute('aria-hidden', 'true');
-    paintWorst(seen, state.place, 'worst', '\u00b7');
+    paintWorst(seen, state.place, 'worst', ' ');             /* the styles draw a dot on the space */
     seen.appendChild(document.createTextNode(levelWord(level)));
     word.appendChild(seen);
-    steps($('scale'), level);
 
     paintPeople(now.ill20);
     paintTiles(now);
@@ -255,8 +274,9 @@
     if (known(now.dir)) { mini.appendChild(arrow(now.dir)); }
   }
 
+  /* The figures, and what they are: people with any respiratory infection, not only with the disease named above them. */
   function paintPeople(ill) {
-    var row = $('people'), text = $('people-text');
+    var row = $('people'), text = $('people-text'), w = words();
     row.textContent = '';
     text.textContent = '';
     row.hidden = text.hidden = !ill;
@@ -265,8 +285,15 @@
     for (var i = 0; i < 20; i++) {
       row.appendChild(T.icon('person', null, i < low ? 'ill' : i < high ? 'maybe' : 'well'));
     }
-    text.appendChild(make('span', null, words().ill(low === high ? String(high) : low + '\u2013' + high)));
-    if (ill.from === 'fi' && state.place !== 'fi') { text.appendChild(T.icon('finland', words().national, 'borrowed-mark')); }
+    text.appendChild(make('span', null, w.ill(low === high ? String(high) : low + '\u2013' + high)));
+    var borrowed = ill.from === 'fi' && state.place !== 'fi';
+    var estimate = make('span', null, borrowed ? w.nationalEstimate : w.estimate);
+    if (borrowed) { estimate.appendChild(T.icon('finland', null, 'borrowed-mark')); }
+    var what = make('span', 'what');
+    what.appendChild(make('span', null, w.illness));
+    what.appendChild(document.createTextNode(' '));
+    what.appendChild(estimate);
+    text.appendChild(what);
   }
 
   function paintTiles(now) {
@@ -286,10 +313,14 @@
       var label = make('span', 'tile-name', words()[name]);
       if (borrowed) { label.appendChild(T.icon('finland', null, 'borrowed-mark')); }
       tile.appendChild(label);
-      tile.appendChild(steps(make('span', 'scale'), t.level));
-      var way = make('span', 'tile-arrow');
-      way.appendChild(arrow(t.dir) || T.icon('none', null, 'no-way'));
-      tile.appendChild(way);
+      if (known(t.level)) {
+        tile.appendChild(steps(t.level));
+        var way = make('span', 'tile-arrow');
+        way.appendChild(arrow(t.dir) || T.icon('none', null, 'no-way'));
+        tile.appendChild(way);
+      } else {
+        tile.appendChild(make('span', 'no-data', words().noData));
+      }
       opens(tile, name);
       box.appendChild(tile);
     });
@@ -303,8 +334,9 @@
   }
 
   function paintDates(now) {
-    /* the four tiles may rest on different weeks: at Christmas the visits stop at week 51 */
-    var used = TILES.map(function (name) { return now[name].week; }).filter(Boolean).sort();
+    /* the four tiles may rest on different weeks: at Christmas the visits stop at week 51; nothing rests on a tile in fog */
+    var used = TILES.filter(function (name) { return known(now[name].level); })
+      .map(function (name) { return now[name].week; }).filter(Boolean).sort();
     $('when').textContent = '';
     if (used.length) {
       var first = T.weekOf(used[0]), last = T.weekOf(used[used.length - 1]);
@@ -448,7 +480,7 @@
       var borrowed = isBorrowed(id, state.layer);
       var chosen = id === state.place;
       pin.className = 'pin ' + sky(t.level) + (borrowed ? ' borrowed' : '');
-      pin.setAttribute('aria-label', describe(state.layer === 'all' ? placeAndWorst(id) : placeName(id), t.level, t.dir, borrowed));
+      pin.setAttribute('aria-label', state.layer === 'all' ? describeAll(id) : describe(placeName(id), t.level, t.dir));
       pin.setAttribute('aria-pressed', String(chosen));
       pin.tabIndex = chosen ? 0 : -1;
       pin.textContent = '';
@@ -614,9 +646,9 @@
       if (found.borrowed) { label.appendChild(T.icon('finland', null, 'borrowed-mark')); }
       var text = make('span', 'season-text');
       text.appendChild(label);
-      text.appendChild(steps(make('span', 'scale'), t.level));
+      text.appendChild(known(t.level) ? steps(t.level) : make('span', 'no-data', words().noData));
       item.appendChild(text);
-      item.appendChild(arrow(t.dir, null, 'way') || T.icon('none', null, 'way no-way'));
+      if (known(t.level)) { item.appendChild(arrow(t.dir, null, 'way') || T.icon('none', null, 'way no-way')); }
       opens(item, name);
       list.appendChild(item);
     });
@@ -673,11 +705,13 @@
     /* with a handful of cases the level is held down, and a share of weeks would say more than the data do */
     var counted = name !== 'covid' && name !== 'colds';
     var held = (OWN_EDGES[name] || EDGES).filter(function (edge) { return t.pct >= edge; }).length > t.level && !(t.cases >= 10);
+    if (counted && t.cases === 0 && t.pct === 0) { return w.none; }
     if (counted && (held || (known(t.cases) && t.cases < 3))) { return w.few; }
     /* An area is compared with the weeks of the whole country: the sentence says so, and a record of the area
        need not be the highest in its own chart. */
     if (t.record && national) { return w.record(year); }
-    return t.pct > 0 ? w.more(Math.min(99, Math.floor(t.pct)), year, !national) : w.least(year, !national);
+    var weeks = Math.min(99, Math.floor(t.pct));
+    return weeks > 0 ? w.calmer(weeks, year, !national) : w.least(year, !national);
   }
 
   function openSheet(name, from) {
@@ -695,11 +729,10 @@
     var title = make('h2', 'sheet-title', w[name]);
     title.id = 'sheet-title';
     names.appendChild(title);
-    names.appendChild(make('p', 'sheet-level', levelWord(t.level)));
+    var level = make('p', 'sheet-level', levelWord(t.level));
+    if (known(t.dir)) { level.appendChild(arrow(t.dir, w.dirs[t.dir])); }
+    names.appendChild(level);
     head.appendChild(names);
-    var way = make('span', 'sheet-arrow');
-    if (known(t.dir)) { way.appendChild(arrow(t.dir, w.dirs[t.dir])); }
-    head.appendChild(way);
     var close = make('button', 'sheet-close');
     close.type = 'button';
     close.setAttribute('aria-label', w.close);
@@ -748,10 +781,11 @@
       var title2 = { lab: w.chartCases, visits: w.chartVisits, wastewater: w.chartRna }[basis];
       var drawn = own ? t : tile ? data.now.fi[name] : data.season.fi[name];         /* whose line it is, and so whose steps */
       T.chart(chart, seasons, {
-        lang: state.lang, title: title2, edges: drawn.edges,
+        lang: state.lang, title: title2, edges: drawn.edges, fog: !known(drawn.level),
         symbols: SYMBOLS.map(function (one, level) { return symbolFile(level, true); })
       });
-      if (!tile) { seasonalFigures(figures, seasons); }
+      /* the area's own figure, also under the chart of the whole country; none in fog */
+      if (!tile && known(t.level)) { seasonalFigures(figures, found.borrowed ? seasons : places[state.place] || seasons); }
     }).catch(function () {
       if (chart.isConnected) { chart.appendChild(make('p', 'chart-title', w.chartFailed)); }
     });
@@ -792,7 +826,7 @@
     if (basis === 'wastewater') {
       figure(list, T.number(t.rna, state.lang, 0), w.rna);
     } else {
-      figure(list, T.number(t.cases, state.lang, 0), basis === 'visits' ? w.visits : w.cases);
+      figure(list, T.number(t.cases, state.lang, 0), (basis === 'visits' ? w.visits : w.cases)(t.cases));
       figure(list, T.number(t.per100k, state.lang), w.per);
     }
     if (t.week) {
@@ -863,9 +897,9 @@
   $('place').addEventListener('change', function (event) { choosePlace(event.target.value); });
   $('language').addEventListener('click', function () {
     state.lang = state.lang === 'fi' ? 'en' : 'fi';
-    T.store('lang', state.lang);
+    keep();
     applyWords();
-    if (data) { keep(); render(); }
+    if (data) { render(); }
   });
   $('map').addEventListener('click', onMapClick);
   $('map').addEventListener('keydown', onMapKey);

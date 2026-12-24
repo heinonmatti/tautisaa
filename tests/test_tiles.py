@@ -180,7 +180,7 @@ class LabTiles(unittest.TestCase):
         self.assertLess(without["pct"], with_them["pct"])
 
     def test_a_record_beats_the_weeks_left_out_of_the_reference_too(self):
-        """The page says "highest since 2018", and the highest peak of RSV lies in those weeks. The level does not look at them."""
+        """The page says "highest on record (since 2018)", and the highest peak of RSV lies in those weeks. The level does not look at them."""
         def series(usual, now, peak=None):
             return {week: now if week >= (2026, 50) else peak if peak and week in ((2021, 50), (2021, 51)) else usual
                     for week in rules.weeks_between((2018, 1), LAST)}

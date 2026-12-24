@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Tautitilanne Suomessa yhdellä silmäyksellä.">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#dfe5ea">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icons/03d.svg" type="image/svg+xml">
@@ -38,12 +38,16 @@
   </nav>
 </header>
 
+<noscript>
+  <p class="card noscript">Tautisää tarvitsee JavaScriptin. / Disease Weather needs JavaScript.</p>
+</noscript>
+
 <div class="placebar" id="placebar">
   <div class="placebar-in">
     <label class="place">
       <span class="vh" data-t="place">Alue</span>
-      <span class="place-name" id="place-name" aria-hidden="true">Koko Suomi</span>
-      <select id="place"></select>
+      <span class="place-name" id="place-name" aria-hidden="true" data-t="loading">Haetaan tietoja…</span>
+      <select id="place"><option data-t="loading">Haetaan tietoja…</option></select>
     </label>
     <div class="mini" id="mini" aria-hidden="true"></div>
   </div>
@@ -58,7 +62,6 @@
     </div>
     <div class="now-text">
       <h2 class="now-word" id="now-word">&nbsp;</h2>
-      <div class="scale" id="scale" aria-hidden="true"></div>
       <div class="people" id="people" aria-hidden="true"></div>
       <p class="people-text" id="people-text"></p>
     </div>
@@ -72,7 +75,7 @@
   </section>
 
   <section class="card weeks" aria-labelledby="weeks-title">
-    <h2 class="card-title" id="weeks-title" data-t="weeks">Viime viikot</h2>
+    <h2 class="card-title" id="weeks-title" data-t="weeks">Viime viikot, kaikki taudit</h2>
     <ol class="strip" id="strip"></ol>
     <div class="strip-months" id="strip-months" aria-hidden="true"></div>
   </section>
@@ -90,7 +93,7 @@
   </section>
 
   <section class="card quick" id="quick" aria-labelledby="quick-title" hidden>
-    <h2 class="card-title" id="quick-title" data-t="quick">Pikatesteissä nyt</h2>
+    <h2 class="card-title" id="quick-title" data-t="quick">Positiiviset pikatestit nyt</h2>
     <div id="quick-bar"></div>
   </section>
 
@@ -103,9 +106,5 @@
 <p class="vh" id="say" aria-live="polite"></p>
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
-
-<noscript>
-  <p class="card noscript">Tautisää tarvitsee JavaScriptin. / Disease Weather needs JavaScript.</p>
-</noscript>
 </body>
 </html>
