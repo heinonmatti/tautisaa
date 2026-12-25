@@ -18,10 +18,8 @@
     ['home', 'back'].forEach(function (id) { document.getElementById(id).href = 'index.html' + window.location.search; });
   }
 
-  document.querySelectorAll('[data-arrows] [data-dir]').forEach(function (item) {
-    var name = T.words[item.parentNode.dataset.arrows].dirs[item.dataset.dir];
-    item.prepend(T.icon('dir' + item.dataset.dir, name));
-  });
+  /* the words of the arrow stand beside it, so it needs no name of its own */
+  document.querySelectorAll('[data-arrows] [data-dir]').forEach(function (item) { item.prepend(T.icon('dir' + item.dataset.dir)); });
 
   document.getElementById('language').addEventListener('click', function () {
     lang = lang === 'fi' ? 'en' : 'fi';

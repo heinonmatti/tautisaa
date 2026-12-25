@@ -19,7 +19,7 @@
       norovirus: 'Norovirus', lyme: 'Borre\u00adlioosi', tbe: 'Puutiais\u00adaivotulehdus',
       puumala: 'Myyrä\u00adkuume', pertussis: 'Hinku\u00adyskä', other: 'Muut',
 
-      weeks: 'Kunkin viikon pahin tauti', now: 'nyt',
+      weeks: 'Kunkin viikon poikkeuksellisin tauti', tapWeek: 'Napauta viikkoa', now: 'nyt',
       map: 'Kartta', all: 'Kaikki',
       byArea: function (name) { return name + ' alueittain'; },
       tap: 'Napauta aluetta', south: 'Uusimaa suurennettuna',
@@ -30,7 +30,7 @@
 
       levels: ['Rauhallista', 'Vähän', 'Kohtalaisesti', 'Paljon', 'Harvinaisen paljon'],
       fog: 'Ei mittaustietoa', noData: 'Ei tietoa',
-      dirs: { '2': 'nousee nopeasti', '1': 'nousee', '0': 'ennallaan', '-1': 'laskee', '-2': 'laskee nopeasti' }, fast: 'nopeasti',
+      dirs: { '2': 'nousee nopeasti', '1': 'nousee', '0': 'ennallaan', '-1': 'laskee', '-2': 'laskee nopeasti' },
       /* in the past tense, so that it is not read as a forecast */
       changes: {
         '2': 'vähintään kaksinkertaistunut kahdessa viikossa', '1': 'noussut kahdessa viikossa', '0': 'ei selvää muutosta kahdessa viikossa',
@@ -47,9 +47,10 @@
       calmer: function (n) { return n + NB + (n === 1 ? 'viikko sadasta on ollut tätä rauhallisempi' : 'viikkoa sadasta on ollut tätä rauhallisempia'); },
       least: 'Nyt yhtä vähän kuin hiljaisimpina viikkoina',
       record: function (year) { return 'Enemmän kuin kertaakaan vuoden ' + year + ' alun jälkeen'; },
-      compared: function (year, area) { return 'Vertailussa ' + (area ? 'koko maan ' : '') + 'viikot vuodesta ' + year + '.'; },
+      compared: function (year, area, january) { return 'Vertailussa ' + (area ? 'koko maan ' : '') + 'viikot ' + (january ? 'tammikuusta ' : 'vuodesta ') + year + '.'; },
       /* by what T.leftOut says of the disease */
       among: { nothing: 'Kesät ovat mukana.', pandemic: 'Kesät ovat mukana, korona-aika ei.', covidYears: 'Kesät ovat mukana, aiemmat koronavuodet eivät.' },
+      areaSize: 'Alueen koko on otettu huomioon.',
       covidYears: 'Aiemmat koronavuodet eivät ole mukana.',
       few: 'Vain muutamia tapauksia', none: 'Ei tapauksia kahteen viikkoon',
       unknown: 'Mittaukset eivät riitä tason arvioimiseen',
@@ -85,7 +86,7 @@
       visitsSource: 'THL, terveysasemakäynnit',
       wastewater: 'THL, jätevesiseuranta',
       maripoc: 'ArcDia, MariPOC-pikatestit',
-      newest: function (date) { return ', uusin tieto' + NB + date; },
+      sourceUpdated: function (date) { return ', päivitetty' + NB + date; }, newestSample: function (date) { return ', uusin näyte' + NB + date; },
       old: function (list) { return 'Vanhaa tietoa: ' + list; },
       oldNames: { register: 'tartuntatautirekisteri', visits: 'terveysasemakäynnit', wastewater: 'jätevesi', maripoc: 'pikatestit' },
       loading: 'Haetaan tietoja…',
@@ -112,7 +113,7 @@
       norovirus: 'Norovirus', lyme: 'Lyme disease', tbe: 'Tick-borne encephalitis',
       puumala: 'Vole fever', pertussis: 'Whooping cough', other: 'Others',
 
-      weeks: 'The worst disease of each week', now: 'now',
+      weeks: 'The most unusual disease of each week', tapWeek: 'Tap a week', now: 'now',
       map: 'Map', all: 'All',
       byArea: function (name) { return name + ' by area'; },
       tap: 'Tap an area', south: 'Uusimaa enlarged',
@@ -123,7 +124,7 @@
 
       levels: ['Calm', 'Low', 'Moderate', 'High', 'Unusually high'],
       fog: 'Not measured', noData: 'No data',
-      dirs: { '2': 'rising fast', '1': 'rising', '0': 'steady', '-1': 'falling', '-2': 'falling fast' }, fast: 'fast',
+      dirs: { '2': 'rising fast', '1': 'rising', '0': 'steady', '-1': 'falling', '-2': 'falling fast' },
       changes: {
         '2': 'at least doubled in two weeks', '1': 'up in two weeks', '0': 'no clear change in two weeks',
         '-1': 'down in two weeks', '-2': 'at least halved in two weeks'
@@ -138,11 +139,12 @@
       calmer: function (n) { return n + ' of 100' + NB + 'weeks ' + (n === 1 ? 'has' : 'have') + ' been calmer than this'; },
       least: 'As little now as in the quietest weeks',
       record: function (year) { return 'More than at any time since the start of ' + year; },
-      compared: function (year, area) { return 'Compared with the weeks ' + (area ? 'of all Finland ' : '') + 'since ' + year + '.'; },
+      compared: function (year, area, january) { return 'Compared with the weeks ' + (area ? 'of all Finland ' : '') + 'since ' + (january ? 'January ' : '') + year + '.'; },
       among: {
         nothing: 'Summers are included.', pandemic: 'Summers are included, the pandemic weeks are not.',
         covidYears: 'Summers are included, the earlier covid years are not.'
       },
+      areaSize: 'The size of the area is taken into account.',
       covidYears: 'The earlier covid years are not included.',
       few: 'Only a few cases', none: 'No cases in two weeks',
       unknown: 'Not enough measurements to give a level',
@@ -176,7 +178,7 @@
       visitsSource: 'THL, visits to health centres',
       wastewater: 'THL, wastewater surveillance',
       maripoc: 'ArcDia, MariPOC quick tests',
-      newest: function (date) { return ', latest data' + NB + date; },
+      sourceUpdated: function (date) { return ', updated' + NB + date; }, newestSample: function (date) { return ', latest sample' + NB + date; },
       old: function (list) { return 'Old data: ' + list; },
       oldNames: { register: 'Infectious Diseases Register', visits: 'visits to health centres', wastewater: 'wastewater', maripoc: 'quick tests' },
       loading: 'Loading…',
@@ -228,6 +230,8 @@
   /* The first year of the weeks that the level is compared with (DESIGN.md, "The reference"). */
   T.since = { covid: 2025, colds: 2023 };
   T.sinceDefault = 2018;
+  /* They begin in January, but the first figure of tick-borne encephalitis is from May 2018. */
+  T.notFromJanuary = { tbe: true };
   /* What is left out of them: the pandemic, for the diseases that its measures held down, or the earlier covid years. */
   T.leftOut = { flu: 'pandemic', rsv: 'pandemic', norovirus: 'pandemic', pertussis: 'pandemic', covid: 'covidYears' };
 

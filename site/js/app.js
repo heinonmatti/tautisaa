@@ -46,13 +46,13 @@
     return image;
   }
 
-  /* An arrow, or for no change the word: an arrow to the side was taken for "open this". The double arrow has the
-     word "fast" with it, because two heads alone say little. A dash when there is nothing recent to compare with. */
+  /* An arrow with its words, or for no change the word alone: an arrow to the side was taken for "open this", and a
+     bare arrow read as if a word were missing. A dash when there is nothing recent to compare with. */
   function way(direction) {
     var box = make('span', 'way');
     if (direction === 0) { box.textContent = words().dirs[0]; } else {
       box.appendChild(known(direction) ? T.icon('dir' + direction) : T.icon('none', null, 'no-way'));
-      if (Math.abs(direction) === 2) { box.appendChild(make('span', 'fast', words().fast)); }
+      if (known(direction)) { box.appendChild(make('span', 'way-words' + (Math.abs(direction) === 2 ? ' fast' : ''), words().dirs[direction])); }
     }
     return box;
   }
@@ -242,7 +242,7 @@
     var icon = $('now-icon');
     icon.textContent = '';
     icon.appendChild(symbol(level));
-    /* the first arrow of the page carries its word, and so teaches the others */
+    /* the arrow with its words, as on the tiles */
     var sign = $('now-arrow'), direction = now.overall.dir;
     sign.textContent = '';
     if (known(direction)) {
@@ -623,7 +623,7 @@
   }
 
   /* Above, below or beside the icon: where it hides the least of the other icons and of the names. It never
-     covers its own icon and never leaves the card. */
+     covers its own icon and never leaves the card. The name under its own icon weighs more than all the rest. */
   function placeBubble() {
     var box = $('map'), bubble = box.querySelector('.bubble');
     var spot = spots().filter(function (area) { return area.id === state.place; })[0];
@@ -634,11 +634,11 @@
     var x = base.width * spot.x / map.size[0], y = base.height * spot.y / map.size[1];
     var inTheWay = [], half = 0;
     box.querySelectorAll('.pin:not([hidden]), .area-name, .south-title, .map-key > :not([hidden]), .region').forEach(function (one) {
-      var r = one.getBoundingClientRect(), pin = one.classList.contains('pin');
+      var r = one.getBoundingClientRect(), pin = one.classList.contains('pin'), own = one.dataset.place === state.place;
       if (pin) { half = Math.max(half, r.width / 2); }
-      if (!pin || one.dataset.place !== state.place) {
+      if (!pin || !own) {
         /* the title of the enlarged south goes as a whole when a part of it would be covered */
-        inTheWay.push({ left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top, weight: pin ? 3 : 1, whole: one.classList.contains('south-title') });
+        inTheWay.push({ left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top, weight: own ? 1000 : pin ? 3 : 1, whole: one.classList.contains('south-title') });
       }
     });
     var gap = (half || 20) + 11, best = null;
@@ -768,10 +768,17 @@
     return own ? { t: own, borrowed: false } : national ? { t: national, borrowed: place !== 'fi' } : null;
   }
 
+  /* The whole country decides what is in season. An area leaves out what is calm there, or the card would say that it is
+     around. In fog nobody knows, so the row stays. */
+  function around(name) {
+    var found = seasonTile(state.place, name);
+    return !!found && !!words()[name] && (state.place === 'fi' || found.borrowed || found.t.level !== 0);
+  }
+
   function paintSeason() {
     var list = $('season-list');
     list.textContent = '';
-    var shown = ((data.season && data.season.show) || []).filter(function (name) { return seasonTile(state.place, name) && words()[name]; });
+    var shown = ((data.season && data.season.show) || []).filter(around);
     $('season').hidden = !shown.length;
     shown.forEach(function (name) {
       var found = seasonTile(state.place, name), t = found.t;
@@ -874,7 +881,7 @@
        A record counts the weeks of the pandemic too. */
     if (t.record && national) { return [w.record(year), name === 'covid' ? w.covidYears : '']; }
     var weeks = Math.min(99, Math.floor(t.pct));
-    return [weeks > 0 ? w.calmer(weeks) : w.least, w.compared(year, !national) + ' ' + w.among[T.leftOut[name] || 'nothing']];
+    return [weeks > 0 ? w.calmer(weeks) : w.least, w.compared(year, !national, !T.notFromJanuary[name]) + ' ' + w.among[T.leftOut[name] || 'nothing']];
   }
 
   function openSheet(name, from) {
@@ -939,6 +946,8 @@
       var own = found.borrowed || onlySingleCases(places[state.place], basis) ? null : places[state.place];
       var seasons = own || places.fi;
       if (!seasons) { return; }
+      /* what makes a small area comparable with the whole country; not where the chart of the country stands in for its own */
+      if (own && !national && said[1]) { chart.before(make('p', 'small compared', w.areaSize)); }
       /* a chart of the country in the sheet of an area has its own heading; otherwise the title begins with the place */
       var headed = !own && !national, named = { lab: w.chartCases, visits: w.chartVisits, wastewater: w.chartRna }[basis];
       if (headed) { chart.appendChild(make('p', 'chart-whole', upper(w.whole))); }
@@ -997,11 +1006,12 @@
     return link;
   }
 
+  /* Its date is the day on which THL last updated its figures, but for wastewater that of the newest sample. */
   function sourceLine(basis) {
     var line = make('p', 'source');
     var source = T.sources[basis];
-    var updated = data.updated && data.updated[source.updated];
-    line.appendChild(outside(source[state.lang], words()[source.name] + (updated ? words().newest(T.date(T.day(updated), state.lang)) : '')));
+    var updated = data.updated && data.updated[source.updated], dated = basis === 'wastewater' ? 'newestSample' : 'sourceUpdated';
+    line.appendChild(outside(source[state.lang], words()[source.name] + (updated ? words()[dated](T.date(T.day(updated), state.lang)) : '')));
     return line;
   }
 

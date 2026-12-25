@@ -24,6 +24,7 @@ except ImportError:
 
 import helpers  # noqa: F401  (puts the folders on the path)
 import build
+import history
 import rules
 import site_samples
 import tiles
@@ -144,7 +145,7 @@ class Page(unittest.TestCase):
             self.assertEqual(view.locator("#now-arrow").evaluate(disc), ["rgba(0, 0, 0, 0)", "none"], "the arrow is no button")
 
     def test_arrow_beside_the_big_icon_carries_its_word(self):
-        """It is the first arrow of the page, and teaches the others."""
+        """The same ones as every other arrow of the page."""
         for direction, finnish, english in ((2, "nousee nopeasti", "rising fast"), (1, "nousee", "rising"),
                                             (-1, "laskee", "falling"), (-2, "laskee nopeasti", "falling fast")):
             latest = site_samples.latest(force={"fi": dict(levels=(3, 1, 0, 1), directions=(direction, 0, 0, 0))})
@@ -159,11 +160,11 @@ class Page(unittest.TestCase):
         latest = site_samples.latest(force={"fi": dict(levels=(1, 2, 0, 1), directions=(0, 0, 0, 0))})
         latest["season"]["fi"]["puumala"].update(level=2, dir=0)
         latest["season"]["fi"]["norovirus"].update(level=1, dir=1)
-        for query, word in (("", "ennallaan"), ("?lang=en", "steady")):
+        for query, word, rising in (("", "ennallaan", "nousee"), ("?lang=en", "steady", "rising")):
             with self.subTest(query), self.open(query, latest=latest) as view:
                 self.assertEqual(view.inner_text("#now-arrow"), word)
                 self.assertEqual(view.locator(".tile .way").all_inner_texts(), [word] * 4)
-                self.assertEqual(view.locator(".season-item .way").all_inner_texts(), [word, ""])
+                self.assertEqual(view.locator(".season-item .way").all_inner_texts(), [word, rising])
                 self.assertEqual(view.locator("#now-arrow svg, .way svg").count(), 1, "the arrow of the norovirus alone")
 
     def test_parts_of_the_page_stand_in_this_order(self):
@@ -243,8 +244,8 @@ class Page(unittest.TestCase):
         latest["season"]["fi"]["puumala"].update(level=2, dir=0)
         latest["season"]["fi"]["norovirus"].update(level=4, dir=1)
         for query, tiles, rows in (
-                ("", ["Paljon", "Harvinaisen paljon", "Rauhallista", "Kohtalaisesti"], ["Kohtalaisesti, ennallaan", "Harvinaisen paljon"]),
-                ("?lang=en", ["High", "Unusually high", "Calm", "Moderate"], ["Moderate, steady", "Unusually high"])):
+                ("", ["Paljon", "Harvinaisen paljon", "Rauhallista", "Kohtalaisesti"], ["Kohtalaisesti, ennallaan", "Harvinaisen paljon nousee"]),
+                ("?lang=en", ["High", "Unusually high", "Calm", "Moderate"], ["Moderate, steady", "Unusually high rising"])):
             for width in (360, 1280):
                 with self.subTest(query, width=width), self.open(query, latest=latest, size={"width": width, "height": 800}) as view:
                     self.assertEqual([" ".join(one.split()) for one in view.locator(".tile .tile-level").all_inner_texts()], tiles)
@@ -254,31 +255,58 @@ class Page(unittest.TestCase):
                         return new Set([...range.getClientRects()].map(box => Math.round(box.top))).size; })""")
                     self.assertEqual(lines, [1, 2, 1, 1])
 
-    def test_fast_change_has_its_word_and_a_slower_one_a_bare_arrow(self):
-        """Two heads alone say little. The word stands under the arrow on a tile, and beside it in a row."""
+    def test_every_arrow_has_its_whole_word(self):
+        """Visitors missed a word at the single arrow, and "fast" alone looked odd under "Calm". On a tile the words stand
+        under the arrow, where those of a fast change take two lines, and in a row beside it."""
         latest = site_samples.latest(force={"fi": dict(levels=(3, 4, 0, 2), directions=(2, 1, 0, -2))})
         latest["season"]["fi"]["puumala"].update(level=2, dir=-2)
         latest["season"]["fi"]["norovirus"].update(level=1, dir=-1)
-        for query, fast, steady in (("", "nopeasti", "ennallaan"), ("?lang=en", "fast", "steady")):
-            with self.subTest(query), self.open(query, latest=latest) as view:
-                self.assertEqual(view.locator(".tile .way").all_inner_texts(), [fast, "", steady, fast])
-                self.assertEqual(view.locator(".season-item .way").all_inner_texts(), [fast, ""])
-                self.assertEqual([one.locator("svg").count() for one in view.locator(".tile .way, .season-item .way").all()], [1, 1, 0, 1, 1, 1])
-                places = view.locator(".tile .fast, .season-item .fast").evaluate_all("""all => all.map(one => {
-                    const word = one.getBoundingClientRect(), arrow = one.parentNode.querySelector('svg').getBoundingClientRect();
-                    return word.top >= arrow.bottom - 1 ? 'under' : word.left >= arrow.right ? 'beside' : 'over'; })""")
-                self.assertEqual(places, ["under", "under", "beside"])
+        for query, tiles, rows, alone in (
+                ("", ["nousee nopeasti", "nousee", "ennallaan", "laskee nopeasti"], ["laskee nopeasti", "laskee"], "nopeasti"),
+                ("?lang=en", ["rising fast", "rising", "steady", "falling fast"], ["falling fast", "falling"], "fast")):
+            for width in (320, 1280):
+                with self.subTest(query, width=width), self.open(query, latest=latest, size={"width": width, "height": 800}) as view:
+                    ways = view.locator(".tile .way, .season-item .way")
+                    self.assertEqual([" ".join(one.split()) for one in ways.all_inner_texts()], tiles + rows)
+                    self.assertEqual([one.locator("svg").count() for one in ways.all()], [1, 1, 0, 1, 1, 1])
+                    places, lines = zip(*view.locator(".way .way-words").evaluate_all("""all => all.map(one => {
+                        const text = document.createRange(), arrow = one.parentNode.querySelector('svg').getBoundingClientRect();
+                        text.selectNodeContents(one);
+                        const words = text.getBoundingClientRect(), lines = new Set([...text.getClientRects()].map(box => Math.round(box.top))).size;
+                        return [words.top >= arrow.bottom - 1 ? 'under' : words.left >= arrow.right ? 'beside' : 'over', lines]; })"""))
+                    self.assertEqual(places, ("under",) * 3 + ("beside",) * 2)
+                    self.assertEqual(lines[:3], (2, 1, 2), "on a tile")
+                    bare = view.evaluate("""word => {
+                        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+                        while (walk.nextNode()) if (walk.currentNode.textContent.trim() === word) found.push(walk.currentNode.parentNode.className);
+                        return found; }""", alone)
+                    self.assertEqual(bare, [], "it stands nowhere without its verb")
+
+    def test_longest_words_of_a_row_stand_clear_of_its_chevron(self):
+        """Where they do not fit on one line, on a narrow phone, the words of the arrow take two."""
+        latest = site_samples.latest()
+        latest["season"]["fi"]["puumala"].update(level=4, dir=2)
+        latest["season"]["fi"]["norovirus"].update(level=2, dir=-2)
+        for query in ("", "?lang=en"):
+            for width in (320, 360, 390, 1280):
+                with self.subTest(query, width=width), self.open(query, latest=latest, size={"width": width, "height": 800}) as view:
+                    room = view.locator(".season-item").evaluate_all("""all => all.map(one => {
+                        const text = document.createRange();
+                        text.selectNodeContents(one.querySelector('.season-text'));
+                        return one.querySelector('.opens').getBoundingClientRect().left - Math.max(...[...text.getClientRects()].map(box => box.right)); })""")
+                    self.assertEqual(len(room), 2)
+                    self.assertGreaterEqual(min(room), 0)
 
     def test_parts_of_a_tile_stand_one_below_the_other(self):
-        """Icon, name, "koko Suomi", level, direction, "nopeasti": none of them over another or over the edge of its tile,
-        and each level with the same part of the other tiles. All four are equally high."""
+        """Icon, name, "koko Suomi", level, direction, the words of the arrow: none of them over another or over the edge of
+        its tile, and each level with the same part of the other tiles. All four are equally high."""
         parts = """all => all.map(one => {
             const box = part => {
                 const text = document.createRange(), b = part.getBoundingClientRect();
                 text.selectNodeContents(part);
                 const wide = part.matches('img, .tile') ? b : text.getBoundingClientRect();
                 return [b.top, b.bottom, wide.left, wide.right]; };
-            return [box(one)].concat(['img', '.tile-name', '.whole', '.tile-level', '.way', '.fast'].map(part => one.querySelector(part)).map(part => part && box(part))); })"""
+            return [box(one)].concat(['img', '.tile-name', '.whole', '.tile-level', '.way', '.way-words'].map(part => one.querySelector(part)).map(part => part && box(part))); })"""
         for query in ("?alue=kainuu", "?alue=kainuu&lang=en"):
             for levels in ((2, 4, 0, 3), (2, 1, 0, 3)):
                 latest = site_samples.latest(force={"kainuu": dict(levels=levels, directions=(2, 1, 0, -2), borrowed=("covid",))})
@@ -289,7 +317,7 @@ class Page(unittest.TestCase):
                         tiles = view.locator(".tile").evaluate_all(parts)
                         with self.subTest(query, levels=levels, width=width, text=text):
                             self.assertEqual([[part is not None for part in tile[1:]] for tile in tiles], [
-                                [True, True, borrowed, True, True, fast] for borrowed, fast in ((False, True), (True, False), (False, False), (False, True))])
+                                [True, True, borrowed, True, True, arrow] for borrowed, arrow in ((False, True), (True, True), (False, False), (False, True))])
                             for (top, bottom, left, right), *inside in tiles:
                                 column = [part for part in inside[:-1] if part]
                                 for one, below in zip(column, column[1:]):
@@ -300,18 +328,20 @@ class Page(unittest.TestCase):
                                 self.assertLess(max(abs(one[0][side] - other[0][side]) for side in (0, 1)), 0.6, "equally high")
                                 for part in (2, 4, 5):
                                     self.assertLess(abs(one[part][0] - other[part][0]), 0.6, "names, levels and directions are level")
+                            words = [tile[6][0] for tile in tiles if tile[6]]
+                            self.assertLess(max(words) - min(words) if text == 100 else 0, 0.6, "so are the words under the arrows")
 
     def test_fog_and_national_figure(self):
         with self.open("?alue=ahvenanmaa") as view:
             colds, covid = view.locator("[data-disease=colds]").first, view.locator("[data-disease=covid]").first
             self.assertEqual(colds.get_attribute("aria-label"), "Flunssa: ei mittaustietoa")
             self.assertEqual(covid.get_attribute("aria-label"), "Korona, koko Suomi: harvinaisen paljon, nousee")
-            self.assertEqual(" ".join(covid.inner_text().split()), "Korona koko Suomi Harvinaisen paljon")
+            self.assertEqual(" ".join(covid.inner_text().split()), "Korona koko Suomi Harvinaisen paljon nousee")
             season = view.locator(".season-item[data-disease=puumala]")         # Åland has no figure of its own
             self.assertRegex(plain(season.get_attribute("aria-label")), "^Myyräkuume, koko Suomi: ")
             self.assertEqual(plain(season.inner_text()).split("\n")[:2], ["Myyräkuume", "koko Suomi"])
             view.click("#language")
-            self.assertEqual(" ".join(covid.inner_text().split()), "Covid all Finland Unusually high")
+            self.assertEqual(" ".join(covid.inner_text().split()), "Covid all Finland Unusually high rising")
 
     def test_one_sign_on_everything_that_opens(self):
         """In the upper right corner of a tile and at the end of a row."""
@@ -442,13 +472,28 @@ class Page(unittest.TestCase):
 
     def test_past_weeks(self):
         with self.open() as view:
-            self.assertEqual(view.inner_text("#weeks-title"), "Kunkin viikon pahin tauti")
             weeks = view.locator("#strip button")
             self.assertEqual(weeks.count(), 10)
             self.assertEqual(plain(weeks.last.get_attribute("aria-label")), "Viikko 51, 14.–20.12. Korona: harvinaisen paljon")
 
+    def test_strip_has_its_name_and_says_that_a_week_can_be_tapped(self):
+        """The hint looks like the one on the map and stands between the heading and the strip. It stays after a tap, or the
+        strip would move under the finger."""
+        look = "one => [getComputedStyle(one)].flatMap(style => [style.color, style.fontWeight, ...[style.fontSize, style.lineHeight].map(size => Math.round(parseFloat(size)))])"
+        with self.open(size={"width": 390, "height": 844}) as view:
+            for title, hint in (("Kunkin viikon poikkeuksellisin tauti", "Napauta viikkoa"), ("The most unusual disease of each week", "Tap a week")):
+                with self.subTest(hint):
+                    for after in ("at once", "after a tap"):
+                        self.assertEqual((view.inner_text("#weeks-title"), view.inner_text(".weeks .tap-week")), (title, hint), after)
+                        view.locator("#strip button").nth(3).click()
+                    self.assertEqual(view.locator(".tap-week").evaluate(look), view.locator("#map .hint").evaluate(look))
+                    edges = view.evaluate("""['#weeks-title', '.tap-week', '#strip'].map(name => document.querySelector(name).getBoundingClientRect())
+                        .flatMap(box => [box.top, box.bottom])""")
+                    self.assertEqual(edges, sorted(edges), "heading, hint and strip one below the other")
+                view.click("#language")
+
     def test_present_week_is_chosen_from_the_start(self):
-        """Nobody was told that a week can be tapped, and the strip itself names no disease. The line under it shows both."""
+        """The strip itself names no disease. The line under it does, and shows what a tap gives."""
         for query, line in (("", "14.–20.12. Korona: harvinaisen paljon"), ("?lang=en", "14–20 Dec Covid: unusually high")):
             with self.subTest(query), self.open(query) as view:
                 chosen = "all => all.map(one => one.getAttribute('aria-pressed'))"
@@ -542,6 +587,22 @@ class Page(unittest.TestCase):
             self.assertEqual(view.inner_text("#season-title"), "Also around now")
         with self.open("?lang=en", latest=site_samples.latest(season=())) as view:
             self.assertFalse(view.is_visible("#season"))
+
+    def test_area_has_no_row_for_a_seasonal_disease_that_is_calm_there(self):
+        """The whole country decides what is in season, so in a calm area the card said that vole fever is around, and then
+        "Calm". In fog nobody knows, and the row stays, as it does for a national figure that stands in. Without a row there
+        is no card. The page of the whole country shows them all."""
+        latest = site_samples.latest()
+        for place, puumala, norovirus in (("fi", 0, 2), ("kainuu", 0, 1), ("lappi", 0, 0), ("helsinki", None, 0)):
+            latest["season"][place]["puumala"]["level"], latest["season"][place]["norovirus"]["level"] = puumala, norovirus
+        self.assertEqual(latest["season"]["ahvenanmaa"], {}, "no figures of its own")
+        both = ["puumala", "norovirus"]
+        with self.open(latest=latest) as view:
+            for place, rows in (("fi", both), ("kainuu", ["norovirus"]), ("lappi", []), ("helsinki", ["puumala"]), ("ahvenanmaa", both), ("fi", both)):
+                with self.subTest(place):
+                    view.select_option("#place", place)
+                    self.assertEqual(view.locator(".season-item").evaluate_all("all => all.map(one => one.dataset.disease)"), rows)
+                    self.assertEqual(view.is_visible("#season"), bool(rows))
 
     def test_shares_of_the_quick_tests_add_up_to_100(self):
         for share, shown in (({"flu_a": 0.652, "flu_b": 0.012, "covid": 0.162, "rsv": 0.044, "other": 0.13}, [67, 16, 4, 13]),
@@ -728,6 +789,37 @@ class Page(unittest.TestCase):
                         return wrong; }""")
                     self.assertEqual(wrong, [])
 
+    def test_shadow_of_the_bubble_is_made_without_a_filter(self):
+        """In WebKit, the engine of Safari, `filter: drop-shadow` on it painted a black square over the site's name whenever an
+        area was chosen and the map was out of sight. No rule may bring a filter back, neither for the bubble nor for its tail."""
+        style = re.sub(r"/\*.*?\*/", "", (SITE / "css" / "style.css").read_text(encoding="utf-8"), flags=re.S)
+        rules_of_it = re.findall(r"([^{}]*\.bubble\b[^{}]*)\{([^{}]*)\}", style)
+        self.assertGreater(len(rules_of_it), 1)
+        self.assertEqual([names.strip() for names, rule in rules_of_it if "filter" in rule], [])
+        with self.open("?alue=ahvenanmaa") as view:                  # the tail lies on the white sea there, and needs its edge
+            self.assertEqual(view.locator(".bubble, .bubble .tail").evaluate_all(
+                "all => all.map(one => getComputedStyle(one)).map(style => [style.filter, style.boxShadow !== 'none'])"), [["none", True]] * 2)
+
+    def test_bubble_leaves_the_name_of_the_chosen_area_free(self):
+        """In the enlarged south the area and its main town stand under the icon, and visitors found theirs covered."""
+        for width in (320, 360, 390, 768, 1280):
+            for query in ("", "?lang=en"):
+                with self.subTest(width=width, query=query), self.open(query, size={"width": width, "height": 800}) as view:
+                    self.assertEqual(view.locator(".area-name").count(), 5)
+                    covered = view.evaluate("""() => {
+                        const covered = [], place = document.querySelector('#place'), box = one => one.getBoundingClientRect();
+                        for (const layer of document.querySelectorAll('input[name=layer]')) {
+                            layer.click();
+                            for (const name of document.querySelectorAll('.area-name')) {
+                                place.value = name.dataset.place;
+                                place.dispatchEvent(new Event('change'));
+                                const b = box(document.querySelector('.bubble')), n = box(name);
+                                if (n.left < b.right - 1 && b.left < n.right - 1 && n.top < b.bottom - 1 && b.top < n.bottom - 1) covered.push([layer.value, place.value]);
+                            }
+                        }
+                        return covered; }""")
+                    self.assertEqual(covered, [])
+
     def test_key_beside_lapland_names_all_five_steps(self):
         """The words stand clear of the land and the icons, and so does the hint in the same corner."""
         for width in (320, 390, 768, 1280):
@@ -818,7 +910,7 @@ class Page(unittest.TestCase):
             self.assertEqual(lines_of(view.inner_text(".sheet-names")),
                              ["Influenssa", "koko Suomi", "Kohtalaisesti", "vähintään kaksinkertaistunut kahdessa viikossa"])
             self.assertEqual(self.sentence(view), ("72 viikkoa sadasta on ollut tätä rauhallisempia",
-                                                   "Vertailussa viikot vuodesta 2018. Kesät ovat mukana, korona-aika ei."))
+                                                   "Vertailussa viikot tammikuusta 2018. Kesät ovat mukana, korona-aika ei."))
             self.assertEqual(sheet.locator(".this-season").count(), 1)
             self.assertGreaterEqual(sheet.locator(".old-season").count(), 5)
             view.wait_for_selector(".sheet .help-list li")
@@ -919,12 +1011,14 @@ class Page(unittest.TestCase):
                 self.assertEqual(view.locator(".source a").all_inner_texts()[1:], names)
 
     def test_source_line_says_what_its_date_is(self):
-        """A bare date could be the day of the sample, of publication or of the page."""
+        """A bare date could be the day of the sample, of publication or of the page, and "latest data 24 Dec" beside week 51
+        that of the figures or of the update. For the register and the visits it is the day on which THL last updated its
+        figures, for the wastewater that of the newest sample."""
         for query, lines in (
-                ("", {"flu": "THL, tartuntatautirekisteri, uusin tieto 23.12.", "covid": "THL, jätevesiseuranta, uusin tieto 14.12.",
-                      "colds": "THL, terveysasemakäynnit, uusin tieto 23.12.", "puumala": "THL, tartuntatautirekisteri, uusin tieto 23.12."}),
-                ("?lang=en", {"flu": "THL, Infectious Diseases Register, latest data 23 Dec", "covid": "THL, wastewater surveillance, latest data 14 Dec",
-                              "colds": "THL, visits to health centres, latest data 23 Dec", "puumala": "THL, Infectious Diseases Register, latest data 23 Dec"})):
+                ("", {"flu": "THL, tartuntatautirekisteri, päivitetty 23.12.", "covid": "THL, jätevesiseuranta, uusin näyte 14.12.",
+                      "colds": "THL, terveysasemakäynnit, päivitetty 23.12.", "puumala": "THL, tartuntatautirekisteri, päivitetty 23.12."}),
+                ("?lang=en", {"flu": "THL, Infectious Diseases Register, updated 23 Dec", "covid": "THL, wastewater surveillance, latest sample 14 Dec",
+                              "colds": "THL, visits to health centres, updated 23 Dec", "puumala": "THL, Infectious Diseases Register, updated 23 Dec"})):
             told = {}
             with self.subTest(query), self.open(query) as view:
                 for name in lines:
@@ -1001,25 +1095,40 @@ class Page(unittest.TestCase):
         latest["now"]["lappi"]["colds"]["pct"] = 100
         with self.open("?alue=lappi", latest=latest) as view:
             view.click("[data-disease=colds]")
-            self.assertEqual(self.sentence(view), ("99 viikkoa sadasta on ollut tätä rauhallisempia", "Vertailussa koko maan viikot vuodesta 2023. Kesät ovat mukana."))
+            view.wait_for_selector(".sheet .plot svg")
+            self.assertEqual(self.sentence(view), ("99 viikkoa sadasta on ollut tätä rauhallisempia",
+                                                   "Vertailussa koko maan viikot tammikuusta 2023. Kesät ovat mukana. Alueen koko on otettu huomioon."))
+
+    @staticmethod
+    def beginnings():
+        """{disease: the last day of the first week it is compared with}, from the years that the pipeline has stored."""
+        weeks = {"covid": [rules.week_of(wastewater.METHOD_SINCE)]}
+        for year in history.load(build.HISTORY, "register").values():
+            for name, places in year["figures"].items():
+                weeks.setdefault(name, []).extend(places["fi"])
+        for year in history.load(build.HISTORY, "visits").values():
+            weeks.setdefault("colds", []).extend(week for centre in year["figures"]["colds"].values() for week in centre)
+        return {name: rules.last_day(min(found)) for name, found in weeks.items()}
 
     def test_line_under_the_sentence_tells_the_reference_that_the_code_uses(self):
-        """Since which year, and what is left out: the pandemic for the diseases that its measures held down, and the
-        covid years before the present laboratory method. Summers are in it for all of them."""
+        """Since when, and what is left out: the pandemic for the diseases that its measures held down, and the covid years
+        before the present laboratory method. Summers are in it for all of them. "Since 2018" looked like a mistake beside
+        "highest 2017-18" in the chart: the weeks begin in the middle of that winter. So a beginning in January is named."""
+        begins = self.beginnings()
+        self.assertEqual([name for name, day in begins.items() if day.month != 1], ["tbe"], "its first figure is from May 2018")
         latest = site_samples.latest(season=site_samples.SEASONAL)
         for name in site_samples.TILES:
             latest["now"]["fi"][name].update(level=1, pct=66, record=False)
         for name in site_samples.SEASONAL:
             latest["season"]["fi"][name].update(level=1, pct=66)
-        since = {"covid": wastewater.METHOD_SINCE.isocalendar()[0], "colds": build.FIRST_YEAR["visits"]}
-        for query, line, without_the_pandemic, without_the_covid_years in (
-                ("", "Vertailussa viikot vuodesta %d. Kesät ovat mukana%s.", ", korona-aika ei", ", aiemmat koronavuodet eivät"),
-                ("?lang=en", "Compared with the weeks since %d. Summers are included%s.", ", the pandemic weeks are not", ", the earlier covid years are not")):
+        for query, line, since, without_the_pandemic, without_the_covid_years in (
+                ("", "Vertailussa viikot %s%d. Kesät ovat mukana%s.", ("vuodesta ", "tammikuusta "), ", korona-aika ei", ", aiemmat koronavuodet eivät"),
+                ("?lang=en", "Compared with the weeks since %s%d. Summers are included%s.", ("", "January "), ", the pandemic weeks are not", ", the earlier covid years are not")):
             told, expected = {}, {}
             with self.subTest(query), self.open(query, latest=latest) as view:
                 for name in (*site_samples.TILES, *site_samples.SEASONAL):
                     left_out = without_the_covid_years if name == "covid" else without_the_pandemic if name in tiles.HELD_DOWN else ""
-                    expected[name] = line % (since.get(name, build.FIRST_YEAR["register"]), left_out)
+                    expected[name] = line % (since[begins[name].month == 1], begins[name].year, left_out)
                     view.click("[data-disease=%s]" % name)
                     told[name] = self.sentence(view)[1]
                     view.click(".sheet-close")
@@ -1033,23 +1142,24 @@ class Page(unittest.TestCase):
             latest["now"][place]["colds"]["pct"] = 0
             latest["season"][place]["puumala"].update(level=1, pct=66)
         calmer, least = "%d viikkoa sadasta on ollut tätä rauhallisempia", "Nyt yhtä vähän kuin hiljaisimpina viikkoina"
-        covid = (calmer % 58, "Vertailussa viikot vuodesta 2025. Kesät ovat mukana, aiemmat koronavuodet eivät.")
+        covid = (calmer % 58, "Vertailussa viikot tammikuusta 2025. Kesät ovat mukana, aiemmat koronavuodet eivät.")
         self.assert_sentences(latest, ("flu", "covid", "colds", "puumala"), {
-            "": ((calmer % 72, "Vertailussa viikot vuodesta 2018. Kesät ovat mukana, korona-aika ei."), covid,
-                 (least, "Vertailussa viikot vuodesta 2023. Kesät ovat mukana."), (calmer % 66, "Vertailussa viikot vuodesta 2018. Kesät ovat mukana.")),
-            "?alue=kainuu": ((calmer % 72, "Vertailussa koko maan viikot vuodesta 2018. Kesät ovat mukana, korona-aika ei."), covid,
-                             (least, "Vertailussa koko maan viikot vuodesta 2023. Kesät ovat mukana."),
-                             (calmer % 66, "Vertailussa koko maan viikot vuodesta 2018. Kesät ovat mukana.")),
+            "": ((calmer % 72, "Vertailussa viikot tammikuusta 2018. Kesät ovat mukana, korona-aika ei."), covid,
+                 (least, "Vertailussa viikot tammikuusta 2023. Kesät ovat mukana."), (calmer % 66, "Vertailussa viikot tammikuusta 2018. Kesät ovat mukana.")),
+            "?alue=kainuu": ((calmer % 72, "Vertailussa koko maan viikot tammikuusta 2018. Kesät ovat mukana, korona-aika ei. Alueen koko on otettu huomioon."), covid,
+                             (least, "Vertailussa koko maan viikot tammikuusta 2023. Kesät ovat mukana. Alueen koko on otettu huomioon."),
+                             (calmer % 66, "Vertailussa koko maan viikot tammikuusta 2018. Kesät ovat mukana. Alueen koko on otettu huomioon.")),
         })
         calmer, least = "%d of 100 weeks have been calmer than this", "As little now as in the quietest weeks"
-        covid = (calmer % 58, "Compared with the weeks since 2025. Summers are included, the earlier covid years are not.")
+        covid = (calmer % 58, "Compared with the weeks since January 2025. Summers are included, the earlier covid years are not.")
         self.assert_sentences(latest, ("flu", "covid", "colds", "puumala"), {
-            "?lang=en": ((calmer % 72, "Compared with the weeks since 2018. Summers are included, the pandemic weeks are not."), covid,
-                         (least, "Compared with the weeks since 2023. Summers are included."),
-                         (calmer % 66, "Compared with the weeks since 2018. Summers are included.")),
-            "?lang=en&alue=kainuu": ((calmer % 72, "Compared with the weeks of all Finland since 2018. Summers are included, the pandemic weeks are not."), covid,
-                                     (least, "Compared with the weeks of all Finland since 2023. Summers are included."),
-                                     (calmer % 66, "Compared with the weeks of all Finland since 2018. Summers are included.")),
+            "?lang=en": ((calmer % 72, "Compared with the weeks since January 2018. Summers are included, the pandemic weeks are not."), covid,
+                         (least, "Compared with the weeks since January 2023. Summers are included."),
+                         (calmer % 66, "Compared with the weeks since January 2018. Summers are included.")),
+            "?lang=en&alue=kainuu": ((calmer % 72, "Compared with the weeks of all Finland since January 2018. Summers are included, the pandemic weeks are not. "
+                                                   "The size of the area is taken into account."), covid,
+                                     (least, "Compared with the weeks of all Finland since January 2023. Summers are included. The size of the area is taken into account."),
+                                     (calmer % 66, "Compared with the weeks of all Finland since January 2018. Summers are included. The size of the area is taken into account.")),
         })
 
     def test_sentence_for_one_week_and_for_less_than_one(self):
@@ -1057,23 +1167,49 @@ class Page(unittest.TestCase):
         for place in ("fi", "kainuu"):
             latest["now"][place]["flu"].update(level=0, pct=1.9, cases=40)
             latest["now"][place]["rsv"].update(level=0, pct=0.9, cases=40)
-        for query, whose in (("", ""), ("?alue=kainuu", "koko maan ")):
-            compared = "Vertailussa %sviikot vuodesta 2018. Kesät ovat mukana, korona-aika ei." % whose
+        for query, whose, size in (("", "", ""), ("?alue=kainuu", "koko maan ", " Alueen koko on otettu huomioon.")):
+            compared = "Vertailussa %sviikot tammikuusta 2018. Kesät ovat mukana, korona-aika ei.%s" % (whose, size)
             self.assert_sentences(latest, ("flu", "rsv"), {query: (
                 ("1 viikko sadasta on ollut tätä rauhallisempi", compared), ("Nyt yhtä vähän kuin hiljaisimpina viikkoina", compared))})
-        compared = "Compared with the weeks since 2018. Summers are included, the pandemic weeks are not."
+        compared = "Compared with the weeks since January 2018. Summers are included, the pandemic weeks are not."
         self.assert_sentences(latest, ("flu", "rsv"), {"?lang=en": (
             ("1 of 100 weeks has been calmer than this", compared), ("As little now as in the quietest weeks", compared))})
 
     def assert_sentences(self, latest, names, said):
-        """`said` is {query: the sentence of each of `names` with the line below it}."""
+        """`said` is {query: the sentence of each of `names` with the lines below it}. The last of them comes with the chart."""
         for query, texts in said.items():
             with self.subTest(query), self.open(query, latest=latest) as view:
                 for name, text in zip(names, texts):
                     view.click("[data-disease=%s]" % name)
+                    view.wait_for_selector(".sheet .plot svg")
                     self.assertEqual(self.sentence(view), text)
                     view.click(".sheet-close")
                     view.wait_for_selector(".sheet", state="hidden")
+
+    def test_size_of_an_area_is_told_where_its_own_figure_is_compared(self):
+        """Visitors asked how a small area can be held against the whole country. The line stands right under the one on the
+        comparison, for cases, visits and wastewater alike, and nowhere else: not for the whole country, not where its figure
+        or its chart stands in for that of the area, and not where nothing is compared."""
+        latest = site_samples.latest(force={"helsinki": dict(levels=(2, 1, 2, 2)), "kainuu": dict(levels=(2, 1, 1, None), borrowed=("covid",))})
+        latest["now"]["helsinki"]["rsv"].update(level=0, cases=1)
+        series = {**self.series, "rsv": {**self.series["rsv"], "kainuu": {"2025": [[40, 0.5], [41, 0]], "2026": [[40, 0], [41, 1.5]]}}}
+        for language, line in (("fi", "Alueen koko on otettu huomioon."), ("en", "The size of the area is taken into account.")):
+            for place, expected in (
+                    ("fi", dict.fromkeys(site_samples.TILES, 1)),
+                    ("helsinki", {"flu": 2, "covid": 2, "rsv": 0, "colds": 2}),             # of RSV only a case
+                    ("kainuu", {"flu": 2, "covid": 1, "rsv": 1, "colds": 0})):              # national figure, national chart, fog
+                with self.subTest(language, place=place), self.open("?lang=%s&alue=%s" % (language, place), latest, series) as view:
+                    told = {}
+                    for name in expected:
+                        view.click("[data-disease=%s]" % name)
+                        view.wait_for_selector(".sheet .plot svg")
+                        order = view.evaluate("[...document.querySelector('.sheet-body').children].map(one => one.classList[one.classList.length - 1])")
+                        told[name] = order[order.index("sentence") + 1:order.index("chart-place")].count("compared")
+                        last = " ".join(view.locator(".sheet-body > .compared, .sentence").last.inner_text().split())
+                        self.assertEqual(last == line, told[name] == 2, (name, last))
+                        view.click(".sheet-close")
+                        view.wait_for_selector(".sheet", state="hidden")
+                    self.assertEqual(told, expected)
 
     def test_national_chart_where_an_area_has_only_single_cases(self):
         """It shows the steps of the country as well, not those of the area. The heading says whose chart it is, so the title
@@ -1587,6 +1723,7 @@ class Page(unittest.TestCase):
 
     def test_double_text_size(self):
         latest = site_samples.latest(force={"kymenlaakso": dict(levels=(1, 4, 1, 1), borrowed=("covid",))})
+        latest["season"]["kymenlaakso"]["puumala"].update(level=4, dir=2)
         for query in ("", "?alue=kymenlaakso", "?alue=kymenlaakso&lang=en"):
             with self.subTest(query), self.open(query, latest=latest) as view:
                 view.evaluate("""() => {
@@ -1672,7 +1809,7 @@ class Page(unittest.TestCase):
     def test_about_page_is_short(self):
         """It is read on a phone. A word is whatever stands between two spaces once every tag is one."""
         page = (SITE / "tietoa.html").read_text(encoding="utf-8")
-        for language, most in (("fi", 700), ("en", 1060)):
+        for language, most in (("fi", 720), ("en", 1090)):
             with self.subTest(language):
                 article = re.search(r'<article[^>]* lang="%s">(.*?)</article>' % language, page, re.S).group(1)
                 self.assertLessEqual(len(re.sub(r"<[^>]+>", " ", article).split()), most)
@@ -1701,7 +1838,7 @@ class Page(unittest.TestCase):
         years = self.first_years()
         self.assertEqual(sorted(years.values()), [2018, 2023, 2025])
         with self.open(page="tietoa.html") as view:
-            for language, since in (("fi", "vertailu alkaa vuodesta %d"), ("en", "comparison starts in %d")):
+            for language, since in (("fi", "vertailu alkaa tammikuusta %d"), ("en", "comparison starts in january %d")):
                 for source, year in years.items():
                     with self.subTest(language, source=source):
                         self.assertIn(since % year, self.about(view, language).lower())
@@ -1721,16 +1858,37 @@ class Page(unittest.TestCase):
                         self.assertIn(words.lower(), self.about(view, language).lower())
 
     def test_about_page_has_an_arrow_for_a_change_and_a_word_for_none(self):
+        """Each arrow with the words that it has on the front page. They stand beside it, so a screen reader passes over it."""
+        changes = ["2", "1", "-1", "-2"]
         with self.open(page="tietoa.html") as view:
             for language, quoted in (("fi", "\u201d%s\u201d"), ("en", "\u201c%s\u201d")):
-                names, fast = view.evaluate("one => [Tautisaa.words[one].dirs, Tautisaa.words[one].fast]", language)
+                names = view.evaluate("one => Tautisaa.words[one].dirs", language)
                 with self.subTest(language):
                     told = view.locator("article[lang=%s] .arrow-list li" % language).all_text_contents()
-                    self.assertEqual([line.strip().startswith(fast + ": ") for line in told], [True, False, False, True],
-                                     "the word that a double arrow has on the front page")
-                    self.assertEqual(view.locator("article[lang=%s] .arrow-list svg" % language).evaluate_all(
-                        "all => all.map(one => one.getAttribute('aria-label'))"), [names[one] for one in ("2", "1", "-1", "-2")])
+                    self.assertEqual([line.strip().split(": ")[0] for line in told], [names[one] for one in changes])
+                    self.assertEqual(view.locator("article[lang=%s] .arrow-list li > svg:first-child" % language).evaluate_all(
+                        """(all, changes) => all.map(one => [changes.find(change => Tautisaa.icon('dir' + change).innerHTML === one.innerHTML),
+                            one.getAttribute('aria-hidden')])""", changes), [[one, "true"] for one in changes])
                     self.assertIn(quoted % names["0"], self.about(view, language))
+
+    def test_about_page_says_what_counts_in_the_main_picture_of_an_area(self):
+        """Right after the sentence on the four diseases, which is all that the whole country needs."""
+        with self.open(page="tietoa.html") as view:
+            for language, begins, line in (("fi", "Iso kuva", "Alueen sivulla mukana ovat vain siellä mitatut taudit."),
+                                           ("en", "The main picture", "On the page of an area, only the diseases measured there count.")):
+                with self.subTest(language):
+                    item = view.locator("article[lang=%s] li" % language, has=view.locator("b", has_text=re.compile("^%s$" % begins)))
+                    self.assertEqual(item.count(), 1)
+                    self.assertRegex(" ".join(item.text_content().split()), r"^%s [^.]*\. %s$" % (begins, re.escape(line)))
+
+    def test_about_page_tells_when_a_seasonal_disease_has_a_row(self):
+        """More of it than usual in the whole country, and not the lowest step in the area."""
+        with self.open(page="tietoa.html") as view:
+            for language, line in (
+                    ("fi", "kun sitä on koko maassa tavallista enemmän eikä alueen taso ole \u201d%s\u201d."),
+                    ("en", "when there is more of it than usual in the whole country and the area\u2019s level is not \u201c%s\u201d.")):
+                with self.subTest(language):
+                    self.assertIn(line % view.evaluate("one => Tautisaa.words[one].levels[0]", language), self.about(view, language))
 
     def test_about_page_answers_what_its_first_readers_asked(self):
         """What a draft is, what the strip adds up, which towns, which germs, what the correction of an area is for."""
