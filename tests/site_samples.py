@@ -43,7 +43,12 @@ def tile(name, level, direction, borrowed=False, path=None, record=False):
 
 
 def overall(tiles):
-    """The highest tile."""
+    """The highest of the area's own tiles, or of the national ones where it has no level of its own."""
+    for source in ("own", "fi"):
+        from_there = {name: t for name, t in tiles.items() if t["from"] == source}
+        if any(t["level"] is not None for t in from_there.values()):
+            tiles = from_there
+            break
     levels = {name: t["level"] for name, t in tiles.items() if t["level"] is not None}
     top = max(levels.values(), default=None)
     worst = [name for name in levels if levels[name] == top]

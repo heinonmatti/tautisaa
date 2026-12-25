@@ -304,13 +304,21 @@ def ill_of_20(season_factor):
 def overall(tiles, today):
     """The highest of the tiles, as with weather warnings.
 
-    A national value that stands in for an area counts like the area's own.
+    For an area only its own tiles count. A national value that stands in for
+    one counts where the area has no level of its own at all. The choice is
+    made from the present and holds for the past weeks too, so that a change
+    in what is measured does not look like a change in the weather.
 
     In the strip of past weeks a tile's level stands until its next one, so
     that a source that is a week behind does not drop out and the last icon
     equals the big one. It never stands longer than its figures last: a week
     is seen as on the day when the figures of the next one are due.
     """
+    for source in ("own", "fi"):
+        from_there = {name: tile for name, tile in tiles.items() if tile["from"] == source}
+        if any(tile["level"] is not None for tile in from_there.values()):
+            tiles = from_there
+            break
     levels = {name: tile["level"] for name, tile in tiles.items() if tile["level"] is not None}
     top = max(levels.values(), default=None)
     worst = [name for name, level in levels.items() if level == top]

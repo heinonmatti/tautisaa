@@ -348,25 +348,35 @@ class Page(unittest.TestCase):
                     for edge in zip(*boxes):
                         self.assertLess(max(edge) - min(edge), 0.6, part)
 
-    def test_big_icon_of_an_area_is_the_worst_tile_also_when_that_is_a_national_figure(self):
-        for flu, text in ((3, "Kainuu, Korona koko Suomessa: harvinaisen paljon, nousee"),
-                          (4, "Kainuu, Influenssa, Korona koko Suomessa: harvinaisen paljon, nousee")):
+    def test_big_picture_of_an_area_is_about_what_is_measured_there(self):
+        """The storm of the whole country's covid was read as the area's own. A small line under the level names it, so that
+        the area does not look calmer without a word."""
+        for query, flu, sky, text, more in (
+                ("", 3, "3", "Kainuu, Influenssa: paljon, laskee", "Korona koko Suomessa: harvinaisen paljon"),
+                ("&lang=en", 3, "3", "Kainuu, Flu: high, falling", "Covid across Finland: unusually high"),
+                ("", 0, "0", "Kainuu: rauhallista, ennallaan", "Korona koko Suomessa: harvinaisen paljon"),
+                ("", 4, "4", "Kainuu, Influenssa: harvinaisen paljon, laskee", "")):
             latest = site_samples.latest(force={
-                "kainuu": dict(levels=(flu, 4, 0, 1), directions=(-1, 1, 0, 0), borrowed=("covid",))})
-            with self.subTest(text), self.open("?alue=kainuu", latest=latest) as view:
-                self.assertEqual(view.inner_text("#now-word .vh"), text)
-                self.assertEqual(view.get_attribute("body", "data-sky"), "4")
-                self.assertTrue(view.get_attribute("#now-icon img", "src").endswith("11.svg"))
+                "kainuu": dict(levels=(flu, 4, 0, 0), directions=(-1 if flu else 0, 1, 0, 0), borrowed=("covid",))})
+            with self.subTest(text), self.open("?alue=kainuu" + query, latest=latest) as view:
+                self.assertEqual(plain(view.inner_text("#now-word .vh")), text + (". " + more if more else ""))
+                self.assertEqual([plain(one) for one in view.locator("#now-word .more").all_inner_texts()], [more] if more else [])
+                self.assertEqual(view.locator("#now-word .more img").count(), 1 if more else 0, "with the symbol of its level")
+                self.assertEqual(view.get_attribute("body", "data-sky"), sky)
+                self.assert_fits(view)
 
-    def test_national_figure_is_named_in_words_and_after_the_figures_of_the_area(self):
-        """Last, so that the words do not seem to cover a neighbour. "All" would hide that one of the four is not the area's own."""
+    def test_whole_country_has_no_line_on_itself(self):
+        with self.open(latest=site_samples.latest(force={"fi": dict(levels=(3, 4, 0, 1))})) as view:
+            self.assertEqual(view.locator("#now-word .more").count(), 0)
+
+    def test_only_the_figures_of_the_area_are_named_at_its_top(self):
+        """The national one is named there when the area has no level of its own at all."""
         def names(**of_kainuu):
             return site_samples.latest(force={"kainuu": dict(directions=(0, 1, 0, 0), **of_kainuu)})
-        three, four = names(levels=(4, 4, 0, 4), borrowed=("covid",)), names(levels=(4, 4, 4, 4), borrowed=("covid",))
         for latest, query, listed, ending in (
-                (three, "", ["Influenssa", "Flunssa", "Korona koko Suomessa"], ": harvinaisen paljon, nousee"),
-                (three, "&lang=en", ["Flu", "Colds", "Covid across Finland"], ": unusually high, rising"),
-                (four, "", ["Influenssa", "RSV", "Flunssa", "Korona koko Suomessa"], ": harvinaisen paljon, nousee"),
+                (names(levels=(4, 4, 0, 4), borrowed=("covid",)), "", ["Influenssa", "Flunssa"], ": harvinaisen paljon, ennallaan"),
+                (names(levels=(4, 4, 4, 4), borrowed=("covid",)), "&lang=en", ["Flu", "RSV", "Colds"], ": unusually high, steady"),
+                (names(levels=(None, 4, None, None), borrowed=("covid",)), "", ["Korona koko Suomessa"], ": harvinaisen paljon, nousee"),
                 (names(levels=(4, 4, 4, 4)), "", ["Kaikki"], ": harvinaisen paljon, nousee")):
             with self.subTest(listed), self.open("?alue=kainuu" + query, latest=latest) as view:
                 text = ", ".join(["Kainuu"] + listed) + ending
@@ -375,6 +385,14 @@ class Page(unittest.TestCase):
                 view.select_option("#place", "fi")
                 view.select_option("#place", "kainuu")
                 self.assertEqual(view.text_content("#say"), text)
+
+    def test_weeks_of_an_area_name_only_its_own_diseases(self):
+        for covid, own, line in ((4, (3, 0, 1), "14.–20.12. Influenssa: paljon"),
+                                 (3, (3, 0, 1), "14.–20.12. Influenssa: paljon"),
+                                 (4, (None, None, None), "14.–20.12. Korona koko Suomessa: harvinaisen paljon")):
+            latest = site_samples.latest(force={"kainuu": dict(levels=(own[0], covid, *own[1:]), borrowed=("covid",))})
+            with self.subTest(line, covid=covid), self.open("?alue=kainuu", latest=latest) as view:
+                self.assertEqual(plain(view.inner_text("#strip-week")), line)
 
     def test_calm_that_rests_on_a_national_figure_alone_is_told_as_one(self):
         """In calm no disease is named, so the text for screen readers tells at its end whose figure it is."""
@@ -1721,10 +1739,10 @@ class Page(unittest.TestCase):
         with self.open(page="tietoa.html") as view:
             for language, told, gone in (
                     ("fi", ("ulkoasu ja sanat voivat vielä muuttua", "Tauteja ei lasketa yhteen", "adenovirus", "metapneumovirus", "parainfluenssa",
-                            "jottei alue näyttäisi muita pahemmalta vain siksi, että siellä testataan paljon", "Se voi määrätä myös alueen ison kuvan"),
+                            "jottei alue näyttäisi muita pahemmalta vain siksi, että siellä testataan paljon", "Alueen iso kuva ja viikkojen kuvat perustuvat alueen omiin lukuihin. Jos koronaa on koko maassa enemmän, sen kertoo pieni rivi tason alla."),
                      ("rittäin paljon", "auden taudit", "Suomen kartta", "puolitetaan", "viitenä viivana")),
                     ("en", ("the look and the words may still change", "The diseases are not added up", "adenovirus", "metapneumovirus", "parainfluenza",
-                            "so that an area does not look worse than others just because many people are tested there", "It can also decide the area\u2019s main picture"),
+                            "so that an area does not look worse than others just because many people are tested there", "An area’s main picture and past weeks are based on its own figures. If there is more covid in the whole country, a small line under the level says so."),
                      ("ery high", "in season", "outline of Finland", "figure is halved", "five dashes"))):
                 text = self.about(view, language)
                 for one in (*told, *towns):

@@ -202,13 +202,14 @@ class Building(unittest.TestCase):
         self.assertEqual((flu["pct"], rsv["pct"]), (86, 86))
         self.assertEqual((flu["level"], rsv["level"]), (3, 2))
 
-    def test_a_borrowed_covid_value_counts_in_full_in_the_overall_level(self):
+    def test_a_borrowed_covid_value_stays_out_of_the_overall_level(self):
         latest, _, _ = self.run_build(Sources(flu=20))
         area = latest["now"]["pohjanmaa"]
         self.assertEqual((area["covid"]["level"], area["covid"]["from"]), (3, "fi"))
         self.assertEqual([area[name]["level"] for name in ("flu", "rsv", "colds")], [0, 0, 0])
-        self.assertEqual((area["overall"]["level"], area["overall"]["worst"]), (3, ["covid"]))
-        self.assertEqual(area["overall"]["weeks"][-1]["level"], 3)
+        self.assertEqual((area["overall"]["level"], area["overall"]["worst"]), (0, ["flu", "rsv", "colds"]))
+        self.assertEqual(area["overall"]["weeks"][-1]["level"], 0)
+        self.assertEqual(latest["now"]["fi"]["overall"]["level"], 3, "the whole country has a covid figure of its own")
 
     def test_the_contract_of_series_json(self):
         _, series, _ = self.run_build(Sources())

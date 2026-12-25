@@ -90,6 +90,22 @@
       .concat(names.filter(borrowed).map(function (name) { return w.across(w[name]); }));
   }
 
+  /* The tiles that the big picture is about, as in rules.overall: the area's own, or the national ones where it has no
+     level of its own at all. */
+  function counted(place) {
+    var now = data.now[place];
+    function from(lent) { return TILES.filter(function (name) { return isBorrowed(place, name) === lent; }); }
+    function measured(names) { return names.some(function (name) { return known(now[name].level); }); }
+    return [from(false), from(true)].filter(measured)[0] || TILES;
+  }
+
+  /* What the area does not measure and the whole country has more of: [level, "Korona koko Suomessa: harvinaisen paljon"]. */
+  function higherElsewhere(place) {
+    var now = data.now[place], w = words();
+    return TILES.filter(function (name) { return isBorrowed(place, name) && known(now.overall.level) && now[name].level > now.overall.level; })
+      .map(function (name) { return [now[name].level, w.across(w[name]) + ': ' + lower(levelWord(now[name].level))]; });
+  }
+
   /* The diseases on the highest level: what the big icon is about. None when all is calm. */
   function worstOf(place) {
     var now = data.now[place].overall, names = now.worst || [];
@@ -103,7 +119,8 @@
   function describeAll(place) {
     var now = data.now[place].overall, worst = worstOf(place), all = now.worst || [];
     var borrowed = !worst.length && all.length > 0 && all.every(function (name) { return isBorrowed(place, name); });
-    return describe([placeName(place)].concat(worst).join(', '), now.level, now.dir) + (borrowed ? ', ' + words().whole : '');
+    return [describe([placeName(place)].concat(worst).join(', '), now.level, now.dir) + (borrowed ? ', ' + words().whole : '')]
+      .concat(higherElsewhere(place).map(function (one) { return one[1]; })).join('. ');
   }
 
   /* ---------- Reading the files ---------- */
@@ -246,6 +263,11 @@
       seen.appendChild(line);
     }
     seen.appendChild(document.createTextNode(levelWord(level)));
+    higherElsewhere(state.place).forEach(function (one) {
+      var more = seen.appendChild(make('span', 'more'));
+      more.appendChild(symbol(one[0]));
+      more.appendChild(make('span', null, one[1]));
+    });
     word.appendChild(seen);
 
     paintTiles(now);
@@ -375,7 +397,7 @@
   /* What a week of the strip answers: its dates, and the worst diseases with their level. */
   function tellWeek(entry) {
     var now = data.now[state.place], week = T.weekOf(entry.week), level = levelWord(entry.level);
-    var names = known(entry.level) ? nameAll(state.place, TILES.filter(function (name) {
+    var names = known(entry.level) ? nameAll(state.place, counted(state.place).filter(function (name) {
       return levelIn(now[name], entry.week) === entry.level;
     })) : [];
     return {

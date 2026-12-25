@@ -415,15 +415,41 @@ class Overall(unittest.TestCase):
         result = rules.overall(tiles, self.TODAY)
         self.assertEqual((result["level"], result["worst"], result["dir"]), (3, ["flu", "covid"], 2))
 
-    def test_a_borrowed_national_value_counts_in_full_now_and_in_the_past_weeks(self):
-        # An area must not look calmer because nobody measures there.
+    def test_the_big_picture_of_an_area_is_about_what_is_measured_there(self):
+        # The storm of the whole country's covid was read as the area's own. The page names it on a line of its own.
         tiles = {
-            "flu": self.tile(3, 2, weeks=[("2026-W50", 3), ("2026-W51", 3)]),
+            "flu": self.tile(3, 2, weeks=[("2026-W50", 2), ("2026-W51", 3)]),
             "covid": self.tile(4, 1, source="fi", weeks=[("2026-W50", 4), ("2026-W51", 4)]),
+            "rsv": self.tile(0, weeks=[("2026-W50", 0), ("2026-W51", 0)]),
+        }
+        result = rules.overall(tiles, self.TODAY)
+        self.assertEqual((result["level"], result["worst"], result["dir"]), (3, ["flu"], 2))
+        self.assertEqual([p["level"] for p in result["weeks"]], [2, 3])
+
+    def test_a_national_figure_on_the_same_level_is_not_among_the_worst_of_an_area(self):
+        tiles = {"flu": self.tile(3, 1), "covid": self.tile(3, 2, source="fi")}
+        result = rules.overall(tiles, self.TODAY)
+        self.assertEqual((result["level"], result["worst"], result["dir"]), (3, ["flu"], 1))
+
+    def test_the_national_figure_counts_where_an_area_has_no_level_of_its_own(self):
+        weeks = [("2026-W50", 4), ("2026-W51", 4)]
+        tiles = {
+            "flu": self.tile(None, None, weeks=[("2026-W50", 1), ("2026-W51", None)]),
+            "covid": self.tile(4, 1, source="fi", weeks=weeks),
+            "colds": self.tile(None, None),
         }
         result = rules.overall(tiles, self.TODAY)
         self.assertEqual((result["level"], result["worst"], result["dir"]), (4, ["covid"], 1))
         self.assertEqual([p["level"] for p in result["weeks"]], [4, 4])
+
+    def test_a_strip_never_mixes_the_weeks_of_an_area_with_those_of_the_whole_country(self):
+        # Or the week in which an area begins to measure would look like a change in the weather.
+        tiles = {
+            "flu": self.tile(1, weeks=[("2026-W50", None), ("2026-W51", 1)]),
+            "covid": self.tile(4, source="fi", weeks=[("2026-W50", 4), ("2026-W51", 4)]),
+        }
+        result = rules.overall(tiles, self.TODAY)
+        self.assertEqual([p["level"] for p in result["weeks"]], [None, 1])
 
     def test_fog_is_left_out_of_the_comparison(self):
         tiles = {"flu": self.tile(None, None), "covid": self.tile(1, 1), "rsv": self.tile(0), "colds": self.tile(None, None)}
