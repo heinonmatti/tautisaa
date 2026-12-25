@@ -23,8 +23,11 @@ except ImportError:
     sync_playwright = None
 
 import helpers  # noqa: F401  (puts the folders on the path)
+import build
 import rules
 import site_samples
+import tiles
+import wastewater
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "site"
 PHONE = {"width": 360, "height": 740}
@@ -82,12 +85,13 @@ class Page(unittest.TestCase):
 
     @contextlib.contextmanager
     def open(self, query="", latest=None, series=None, size=PHONE, now=MORNING, status=200, page="index.html",
-             held=None, holds="helps.json", helps=None, style=None, ready=".pin", **device):
+             held=None, holds="helps.json", helps=None, style=None, ready=".pin", stopped=False, **device):
         """The page, ready to use. Fails the test if the browser reports a script error.
 
         With a list in `held` the request for the file `holds` waits there until the test lets it go.
         `helps` takes the place of the advice file, and `style` that of the style sheet.
-        `ready` is what the front page is waited to show. The rest are settings of the browser.
+        `ready` is what the front page is waited to show. With `stopped` no time passes on the page, however long the
+        computer takes, until the test moves its clock. The rest are settings of the browser.
         """
         context = self.browser.new_context(viewport=size, locale="fi-FI", timezone_id="Europe/Helsinki",
                                            reduced_motion="reduce", **device)
@@ -97,7 +101,11 @@ class Page(unittest.TestCase):
         view.on("pageerror", lambda error: problems.append(str(error)))
         view.on("console", lambda message: problems.append(message.text) if message.type == "error" and status == 200 else None)
         view.on("request", lambda request: None if request.url.startswith(self.address) else outside.append(request.url))
-        view.clock.set_fixed_time(now)
+        if stopped:
+            view.clock.install(time="2026-01-01T00:00:00+02:00")
+            view.clock.pause_at(now)
+        else:
+            view.clock.set_fixed_time(now)
         view.route("**/data/latest.json", lambda route: route.fulfill(status=status, json=latest or self.latest))
         view.route("**/data/series.json", lambda route: route.fulfill(json=series or self.series))
         if helps is not None:
@@ -132,8 +140,7 @@ class Page(unittest.TestCase):
             self.assertEqual(view.inner_text("#now-word .vh"), "Koko Suomi, Korona: harvinaisen paljon, nousee")
             self.assertEqual(view.get_attribute("body", "data-sky"), "4")
             self.assertTrue(view.get_attribute("#now-icon img", "src").endswith("11.svg"))
-            self.assertEqual(view.locator("#now .scale").count(), 0, "the word tells the level")
-            disc = "one => [getComputedStyle(one).backgroundColor, getComputedStyle(one).backgroundImage]"
+            disc ="one => [getComputedStyle(one).backgroundColor, getComputedStyle(one).backgroundImage]"
             self.assertEqual(view.locator("#now-arrow").evaluate(disc), ["rgba(0, 0, 0, 0)", "none"], "the arrow is no button")
 
     def test_arrow_beside_the_big_icon_carries_its_word(self):
@@ -159,19 +166,67 @@ class Page(unittest.TestCase):
                 self.assertEqual(view.locator(".season-item .way").all_inner_texts(), [word, ""])
                 self.assertEqual(view.locator("#now-arrow svg, .way svg").count(), 1, "the arrow of the norovirus alone")
 
-    def test_people_stand_on_a_card_of_their_own_after_the_tiles(self):
-        """Under the name of a disease the row was taken for people with that disease."""
-        for query, title, line in (
-                ("", "1–3 / 20 ihmisellä on hengitystieinfektio", "Influenssa, korona, flunssa tai muu. Arvio."),
-                ("?alue=ahvenanmaa", "1–3 / 20 ihmisellä on hengitystieinfektio", "Influenssa, korona, flunssa tai muu. Arvio koko Suomesta."),
-                ("?lang=en", "1–3 in 20 people have a respiratory infection", "Flu, covid, a cold or something else. An estimate."),
-                ("?lang=en&alue=ahvenanmaa", "1–3 in 20 people have a respiratory infection",
-                 "Flu, covid, a cold or something else. An estimate for all of Finland.")):
+    def test_parts_of_the_page_stand_in_this_order(self):
+        """What else is around stands right after the line under the tiles: below the long map it was found after two long
+        scrolls. In a wide window the map stands beside the other parts."""
+        order = ["now", "tiles-part", "season", "people-card", "weeks", "map-card"]
+        for width in (390, 1280):
+            with self.subTest(width), self.open(size={"width": width, "height": 800}) as view:
+                parts = view.locator("main > section").evaluate_all("""(all, order) => all.map(one => [order.find(name => one.classList.contains(name)),
+                    one.getBoundingClientRect()]).map(([name, box]) => [name, box.left, box.top, box.bottom])""", order)
+                self.assertEqual([part[0] for part in parts], order, "for a screen reader")
+                column = [part for part in parts if part[0] != "map-card" or width == 390]
+                for above, below in zip(column, column[1:]):
+                    self.assertGreaterEqual(below[2], above[3] - (60 if above[0] == "now" else 0), (above[0], below[0]))      # the tiles reach over the hills
+                self.assertEqual(parts[-1][1] > 640, width == 1280, "the map on the right")
+
+    def test_one_card_tells_how_many_are_ill_and_with_what(self):
+        """A card of its own: under the name of a disease the row was taken for people with that disease. The line names the
+        place, and the usual number, or nobody knows whether this is much."""
+        usual = "%d–%d" % tuple(map(round, rules.ill_of_20(1)))         # 20 people, 14 to 40 days of the 365
+        self.assertEqual(usual, "1–2")
+        finnish, english = "1–3 / 20 ihmisellä on hengitystieinfektio", "1–3 in 20 people have a respiratory infection"
+        for query, title, line, quick, note in (
+                ("", finnish, "Influenssa, korona, flunssa tai muu. Tavallisesti %s. Arvio, koko Suomi.",
+                 "Yleisimmät pikatesteissä", "Osuus positiivisista testeistä"),      # the line above has told the place
+                ("?alue=kymenlaakso", finnish, "Influenssa, korona, flunssa tai muu. Tavallisesti %s. Arvio, Kymenlaakso.",
+                 "Yleisimmät pikatesteissä", "Osuus positiivisista testeistä, arvio, koko Suomi"),
+                ("?alue=ahvenanmaa", finnish, "Influenssa, korona, flunssa tai muu. Tavallisesti %s. Arvio, koko Suomi.",        # it has none of its own
+                 "Yleisimmät pikatesteissä", "Osuus positiivisista testeistä"),
+                ("?lang=en", english, "Flu, covid, a cold or something else. Usually %s. An estimate for all of Finland.",
+                 "Most common in quick tests", "Share of positive tests"),
+                ("?lang=en&alue=lappi", english, "Flu, covid, a cold or something else. Usually %s. An estimate for Lapland.",
+                 "Most common in quick tests", "Share of positive tests, an estimate, all of Finland")):
             with self.subTest(query), self.open(query) as view:
                 self.assertEqual(plain(view.inner_text("#people-title")), title)
-                self.assertEqual(plain(view.inner_text("#people-text")), line)
+                self.assertEqual(plain(view.inner_text("#people-text")), line % usual)
                 self.assertEqual([view.locator("#people " + one).count() for one in ("svg", ".ill", ".maybe")], [20, 1, 2])
-                self.assertEqual(view.evaluate("document.querySelector('.tiles-part').nextElementSibling.id"), "people-card")
+                self.assertEqual(plain(view.inner_text("#quick-title")), quick)
+                self.assertEqual(plain(view.inner_text("#quick-note")), note)
+                self.assertEqual(view.locator("#quick .part").count(), 4)
+                heights = view.evaluate("""['#people-title', '#people', '#people-text', '#quick-title', '#quick-bar', '#quick-note'].map(name =>
+                    document.querySelector('.people-card ' + name).getBoundingClientRect()).flatMap(box => [box.top, box.bottom])""")
+                self.assertEqual(heights, sorted(heights), "one below the other, on the one card")
+                sizes = view.locator(".parts-key span, .parts-key b").evaluate_all("all => all.map(one => getComputedStyle(one).fontSize)")
+                self.assertEqual(len(set(sizes)), 1, "a share is no headline")
+
+    def test_card_holds_the_piece_that_has_data(self):
+        """Its name for a screen reader is the heading of that piece. With neither there is no card."""
+        no_people, no_tests, neither = site_samples.latest(), site_samples.latest(), site_samples.latest()
+        for latest in (no_people, neither):
+            latest["now"]["fi"]["ill20"] = None
+        no_tests["maripoc"], neither["maripoc"] = {"weeks": []}, {"weeks": [{**neither["maripoc"]["weeks"][0], "share": None}]}
+        for latest, seen, name in ((self.latest, (True, True), "1–3 / 20 ihmisellä on hengitystieinfektio"), (no_people, (False, True), "Yleisimmät pikatesteissä"),
+                                   (no_tests, (True, False), "1–3 / 20 ihmisellä on hengitystieinfektio"), (neither, (False, False), None)):
+            with self.subTest(seen), self.open(latest=latest) as view:
+                self.assertEqual((view.is_visible("#people"), view.is_visible("#quick")), seen)
+                self.assertEqual(view.is_visible("#people-card"), any(seen))
+                if name:
+                    label = view.evaluate("document.getElementById(document.querySelector('#people-card').getAttribute('aria-labelledby')).textContent")
+                    self.assertEqual(plain(label), name)
+                    room = view.evaluate("""(() => { const card = document.querySelector('#people-card').getBoundingClientRect();
+                        const first = [...document.querySelectorAll('#people-card .card-title')].find(one => one.offsetParent).getBoundingClientRect(); return first.top - card.top; })()""")
+                    self.assertLess(room, 24, "the first piece stands at the top of the card")
 
     def test_four_tiles_in_order_with_text_for_a_screen_reader(self):
         with self.open() as view:
@@ -181,39 +236,82 @@ class Page(unittest.TestCase):
             self.assertEqual([tiles.nth(i).get_attribute("aria-label") for i in range(4)],
                              ["Influenssa: kohtalaisesti, nousee nopeasti", "Korona: harvinaisen paljon, nousee",
                               "RSV: rauhallista, nousee nopeasti", "Flunssa: vähän, ennallaan"])
-            steps = "all => all.map(one => [one.querySelectorAll('.scale i').length, one.querySelectorAll('.scale .on').length])"
-            self.assertEqual(tiles.evaluate_all(steps), [[5, 3], [5, 5], [5, 1], [5, 2]])
-            self.assertEqual({row[0] for row in view.locator(".season-item").evaluate_all(steps)}, {5})
+
+    def test_level_stands_in_words_on_a_tile_and_in_a_row(self):
+        """On a tile "Harvinaisen paljon" takes two lines, the other words one."""
+        latest = site_samples.latest(force={"fi": dict(levels=(3, 4, 0, 2), directions=(0, 1, 0, -1))})
+        latest["season"]["fi"]["puumala"].update(level=2, dir=0)
+        latest["season"]["fi"]["norovirus"].update(level=4, dir=1)
+        for query, tiles, rows in (
+                ("", ["Paljon", "Harvinaisen paljon", "Rauhallista", "Kohtalaisesti"], ["Kohtalaisesti, ennallaan", "Harvinaisen paljon"]),
+                ("?lang=en", ["High", "Unusually high", "Calm", "Moderate"], ["Moderate, steady", "Unusually high"])):
+            for width in (360, 1280):
+                with self.subTest(query, width=width), self.open(query, latest=latest, size={"width": width, "height": 800}) as view:
+                    self.assertEqual([" ".join(one.split()) for one in view.locator(".tile .tile-level").all_inner_texts()], tiles)
+                    self.assertEqual([" ".join(one.split()) for one in view.locator(".season-item .season-level").all_inner_texts()], rows)
+                    lines = view.locator(".tile .tile-level").evaluate_all("""all => all.map(one => {
+                        const range = document.createRange(); range.selectNodeContents(one);
+                        return new Set([...range.getClientRects()].map(box => Math.round(box.top))).size; })""")
+                    self.assertEqual(lines, [1, 2, 1, 1])
+
+    def test_fast_change_has_its_word_and_a_slower_one_a_bare_arrow(self):
+        """Two heads alone say little. The word stands under the arrow on a tile, and beside it in a row."""
+        latest = site_samples.latest(force={"fi": dict(levels=(3, 4, 0, 2), directions=(2, 1, 0, -2))})
+        latest["season"]["fi"]["puumala"].update(level=2, dir=-2)
+        latest["season"]["fi"]["norovirus"].update(level=1, dir=-1)
+        for query, fast, steady in (("", "nopeasti", "ennallaan"), ("?lang=en", "fast", "steady")):
+            with self.subTest(query), self.open(query, latest=latest) as view:
+                self.assertEqual(view.locator(".tile .way").all_inner_texts(), [fast, "", steady, fast])
+                self.assertEqual(view.locator(".season-item .way").all_inner_texts(), [fast, ""])
+                self.assertEqual([one.locator("svg").count() for one in view.locator(".tile .way, .season-item .way").all()], [1, 1, 0, 1, 1, 1])
+                places = view.locator(".tile .fast, .season-item .fast").evaluate_all("""all => all.map(one => {
+                    const word = one.getBoundingClientRect(), arrow = one.parentNode.querySelector('svg').getBoundingClientRect();
+                    return word.top >= arrow.bottom - 1 ? 'under' : word.left >= arrow.right ? 'beside' : 'over'; })""")
+                self.assertEqual(places, ["under", "under", "beside"])
 
     def test_parts_of_a_tile_stand_one_below_the_other(self):
-        """Icon, name, "koko Suomi", steps, direction: none of them over another, and each level with the same part of the other tiles."""
-        latest = site_samples.latest(force={"kainuu": dict(levels=(3, 4, 0, 2), directions=(2, 1, 0, -1), borrowed=("covid",))})
-        parts = """all => all.map(one => ['img', '.tile-name', '.whole', '.scale', '.way'].map(part => one.querySelector(part))
-            .map(part => part && part.getBoundingClientRect()).map(box => box && [box.top, box.bottom]).concat([[one.getBoundingClientRect().bottom]]))"""
-        for width, text in ((320, 100), (390, 100), (390, 200), (1280, 100)):
-            with self.subTest(width=width, text=text), self.open("?alue=kainuu", latest=latest, size={"width": width, "height": 800}) as view:
-                view.evaluate("size => { document.documentElement.style.fontSize = size + '%'; }", text)
-                tiles = view.locator(".tile").evaluate_all(parts)
-                self.assertEqual([tile[2] is not None for tile in tiles], [False, True, False, False])
-                for tile in tiles:
-                    boxes = [box for box in tile if box]
-                    for (_, above), (below, *_) in zip(boxes, boxes[1:]):
-                        self.assertGreaterEqual(below, above - 0.6, tile)
-                    self.assertGreaterEqual(tile[4][0] - tile[3][1], 2, "room between the steps and the direction")
-                for one, other in zip(tiles, tiles[1:] if text == 100 else []):
-                    self.assertLess(abs(one[3][0] - other[3][0]), 0.6, "the steps are level")
+        """Icon, name, "koko Suomi", level, direction, "nopeasti": none of them over another or over the edge of its tile,
+        and each level with the same part of the other tiles. All four are equally high."""
+        parts = """all => all.map(one => {
+            const box = part => {
+                const text = document.createRange(), b = part.getBoundingClientRect();
+                text.selectNodeContents(part);
+                const wide = part.matches('img, .tile') ? b : text.getBoundingClientRect();
+                return [b.top, b.bottom, wide.left, wide.right]; };
+            return [box(one)].concat(['img', '.tile-name', '.whole', '.tile-level', '.way', '.fast'].map(part => one.querySelector(part)).map(part => part && box(part))); })"""
+        for query in ("?alue=kainuu", "?alue=kainuu&lang=en"):
+            for levels in ((2, 4, 0, 3), (2, 1, 0, 3)):
+                latest = site_samples.latest(force={"kainuu": dict(levels=levels, directions=(2, 1, 0, -2), borrowed=("covid",))})
+                with self.open(query, latest=latest) as view:
+                    for width, text in ((320, 100), (390, 100), (320, 200), (390, 200), (1280, 100)):
+                        view.set_viewport_size({"width": width, "height": 800})
+                        view.evaluate("size => { document.documentElement.style.fontSize = size + '%'; }", text)
+                        tiles = view.locator(".tile").evaluate_all(parts)
+                        with self.subTest(query, levels=levels, width=width, text=text):
+                            self.assertEqual([[part is not None for part in tile[1:]] for tile in tiles], [
+                                [True, True, borrowed, True, True, fast] for borrowed, fast in ((False, True), (True, False), (False, False), (False, True))])
+                            for (top, bottom, left, right), *inside in tiles:
+                                column = [part for part in inside[:-1] if part]
+                                for one, below in zip(column, column[1:]):
+                                    self.assertGreaterEqual(below[0], one[1] - 0.6, inside)
+                                for part in filter(None, inside):
+                                    self.assertTrue(top <= part[0] and part[1] <= bottom and left <= part[2] and part[3] <= right, (part, "leaves its tile", left, right))
+                            for one, other in zip(tiles, tiles[1:] if text == 100 else []):
+                                self.assertLess(max(abs(one[0][side] - other[0][side]) for side in (0, 1)), 0.6, "equally high")
+                                for part in (2, 4, 5):
+                                    self.assertLess(abs(one[part][0] - other[part][0]), 0.6, "names, levels and directions are level")
 
     def test_fog_and_national_figure(self):
         with self.open("?alue=ahvenanmaa") as view:
             colds, covid = view.locator("[data-disease=colds]").first, view.locator("[data-disease=covid]").first
             self.assertEqual(colds.get_attribute("aria-label"), "Flunssa: ei mittaustietoa")
             self.assertEqual(covid.get_attribute("aria-label"), "Korona, koko Suomi: harvinaisen paljon, nousee")
-            self.assertEqual(covid.inner_text().split("\n"), ["Korona", "koko Suomi"])
+            self.assertEqual(" ".join(covid.inner_text().split()), "Korona koko Suomi Harvinaisen paljon")
             season = view.locator(".season-item[data-disease=puumala]")         # Åland has no figure of its own
             self.assertRegex(plain(season.get_attribute("aria-label")), "^Myyräkuume, koko Suomi: ")
             self.assertEqual(plain(season.inner_text()).split("\n")[:2], ["Myyräkuume", "koko Suomi"])
             view.click("#language")
-            self.assertEqual(covid.inner_text().split("\n"), ["Covid", "all Finland"])
+            self.assertEqual(" ".join(covid.inner_text().split()), "Covid all Finland Unusually high")
 
     def test_one_sign_on_everything_that_opens(self):
         """In the upper right corner of a tile and at the end of a row."""
@@ -230,14 +328,14 @@ class Page(unittest.TestCase):
                 self.assertTrue(all(above < 16 < below for _, _, above, below, _ in tiles), tiles)
                 self.assertTrue(all(abs(above - below) < 2 for _, _, above, below, _ in rows), rows)
 
-    def test_fog_is_told_in_words_in_place_of_the_bars_and_the_arrow(self):
+    def test_fog_is_told_in_words_in_place_of_the_level_and_the_arrow(self):
         """On a tile and in the row of a seasonal disease. A dash could be read as "none around"."""
         for query, tile, row in (("", "Flunssa\nEi tietoa", "Myyräkuume\nEi tietoa"), ("&lang=en", "Colds\nNo data", "Vole fever\nNo data")):
             for place, name, text in (("ahvenanmaa", "colds", tile), ("helsinki", "puumala", row)):
                 with self.subTest(text), self.open("?alue=" + place + query) as view:
                     fog = view.locator("[data-disease=%s]" % name)
                     self.assertEqual(fog.inner_text().replace("\u00ad", ""), text)
-                    self.assertEqual(fog.locator(".scale, .way").count(), 0)
+                    self.assertEqual(fog.locator(".tile-level, .season-level, .way").count(), 0)
                     words = fog.locator(".no-data").evaluate("one => [getComputedStyle(one).color, getComputedStyle(one).opacity]")
                     self.assertEqual(words, [fog.evaluate("one => getComputedStyle(one).color"), "1"])
 
@@ -296,18 +394,12 @@ class Page(unittest.TestCase):
                 self.assertEqual([one > 8 for one in wide], dots)
                 self.assertEqual([one == 0 for one in wide], [not dot for dot in dots])
 
-    def test_no_people_without_an_estimate(self):
-        latest = site_samples.latest()
-        latest["now"]["fi"]["ill20"] = None
-        with self.open(latest=latest) as view:
-            self.assertFalse(view.is_visible("#people-card"))
-
     def test_line_under_the_tiles_dates_the_figures_and_says_what_they_are_measured_against(self):
         for flu, query, text in (
-                ("2026-W51", "", "Viikko 51 (14.–20.12.) verrattuna kunkin taudin aiempiin viikkoihin"),
-                ("2026-W51", "?lang=en", "Week 51 (14–20 Dec) compared with each disease's own earlier weeks"),
-                ("2026-W50", "", "Viikot 50–51 (7.–20.12.) verrattuna kunkin taudin aiempiin viikkoihin"),
-                ("2027-W01", "?lang=en", "Weeks 51–1 (14 Dec – 10 Jan) compared with each disease's own earlier weeks")):
+                ("2026-W51", "", "Viikko 51 (14.–20.12.). Kutakin tautia verrataan sen omiin aiempiin viikkoihin koko maassa."),
+                ("2026-W51", "?lang=en", "Week 51 (14–20 Dec). Each disease is compared with its own earlier weeks in all of Finland."),
+                ("2026-W50", "", "Viikot 50–51 (7.–20.12.). Kutakin tautia verrataan sen omiin aiempiin viikkoihin koko maassa."),
+                ("2027-W01", "?lang=en", "Weeks 51–1 (14 Dec – 10 Jan). Each disease is compared with its own earlier weeks in all of Finland.")):
             latest = site_samples.latest()
             latest["now"]["fi"]["flu"]["week"] = flu
             with self.subTest(text), self.open(query, latest=latest) as view:
@@ -335,8 +427,27 @@ class Page(unittest.TestCase):
             weeks = view.locator("#strip button")
             self.assertEqual(weeks.count(), 10)
             self.assertEqual(plain(weeks.last.get_attribute("aria-label")), "Viikko 51, 14.–20.12. Korona: harvinaisen paljon")
-            self.assertEqual(view.locator("#strip [aria-pressed=true]").count(), 0, "nothing is chosen at first")
-            self.assertFalse(view.is_visible("#strip-week"))
+
+    def test_present_week_is_chosen_from_the_start(self):
+        """Nobody was told that a week can be tapped, and the strip itself names no disease. The line under it shows both."""
+        for query, line in (("", "14.–20.12. Korona: harvinaisen paljon"), ("?lang=en", "14–20 Dec Covid: unusually high")):
+            with self.subTest(query), self.open(query) as view:
+                chosen = "all => all.map(one => one.getAttribute('aria-pressed'))"
+                for after in ("at once", "after a tap on it"):
+                    self.assertEqual(plain(view.inner_text("#strip-week")), line, after)
+                    self.assertEqual(view.locator("#strip button").evaluate_all(chosen), ["false"] * 9 + ["true"], after)
+                    view.locator("#strip button").last.click()
+
+    def test_line_under_the_strip_names_a_disease_whose_level_still_stands(self):
+        """A source may be a week behind, and the health centres have no week 52, 53 or 1. The icon of the week counts
+        the last level then, so the line names the disease too. After more than three weeks it no longer does."""
+        for behind, line in ((1, "14.–20.12. Korona: harvinaisen paljon"), (3, "14.–20.12. Korona: harvinaisen paljon"), (4, "14.–20.12. Harvinaisen paljon")):
+            latest = site_samples.latest()
+            weeks = latest["now"]["fi"]["covid"]["weeks"]
+            del weeks[-behind:]
+            weeks[-1]["level"] = 4
+            with self.subTest(behind), self.open(latest=latest) as view:
+                self.assertEqual(plain(view.inner_text("#strip-week")), line)
 
     def test_tap_on_a_past_week_tells_its_dates_its_worst_diseases_and_their_level(self):
         latest = site_samples.latest(force={"kainuu": dict(levels=(2, 4, 1, 2), borrowed=("covid",))})
@@ -346,11 +457,14 @@ class Page(unittest.TestCase):
                     latest["now"][place][name]["weeks"][i]["level"] = level
                 latest["now"][place]["overall"]["weeks"][i]["level"] = None if None in levels else max(levels)
         for query, lines in (
-                ("", {2: "26.10.–1.11. Rauhallista", 3: "2.–8.11. Influenssa, RSV: vähän", 5: "16.–22.11. Ei mittaustietoa",
-                      6: "23.–29.11. Influenssa, korona, RSV, flunssa: vähän", 9: "14.–20.12. Korona: harvinaisen paljon"}),
-                ("?alue=kainuu", {4: "9.–15.11. Influenssa, flunssa, korona koko Suomessa: kohtalaisesti",
+                ("", {2: "26.10.–1.11. Influenssa, korona, RSV, flunssa: rauhallista", 3: "2.–8.11. Influenssa, RSV: vähän",
+                      5: "16.–22.11. Ei mittaustietoa", 6: "23.–29.11. Influenssa, korona, RSV, flunssa: vähän",
+                      9: "14.–20.12. Korona: harvinaisen paljon"}),
+                ("?alue=kainuu", {2: "26.10.–1.11. Influenssa, RSV, flunssa, korona koko Suomessa: rauhallista",
+                                  4: "9.–15.11. Influenssa, flunssa, korona koko Suomessa: kohtalaisesti",
                                   6: "23.–29.11. Influenssa, RSV, flunssa, korona koko Suomessa: vähän"}),
-                ("?lang=en&alue=kainuu", {2: "26 Oct – 1 Nov Calm", 4: "9–15 Nov Flu, colds, covid across Finland: moderate"})):
+                ("?lang=en&alue=kainuu", {2: "26 Oct – 1 Nov Flu, RSV, colds, covid across Finland: calm",
+                                          4: "9–15 Nov Flu, colds, covid across Finland: moderate"})):
             with self.subTest(query), self.open(query, latest=latest) as view:
                 weeks = view.locator("#strip button")
                 for i, line in lines.items():
@@ -360,7 +474,7 @@ class Page(unittest.TestCase):
                     self.assertEqual(weeks.evaluate_all("all => all.map(one => one.getAttribute('aria-pressed'))").index("true"), i)
                     self.assertEqual(view.locator("#strip [aria-pressed=true]").count(), 1)
                 weeks.nth(i).click()
-                self.assertFalse(view.is_visible("#strip-week"), "a second tap takes the line away")
+                self.assertEqual(plain(view.inner_text("#strip-week")), line, "a second tap does not empty the line")
 
     def test_chosen_week_stays_when_the_place_or_the_language_changes(self):
         with self.open() as view:
@@ -401,19 +515,14 @@ class Page(unittest.TestCase):
             for tick, week in zip(ticks, (weeks[3], weeks[7])):
                 self.assertAlmostEqual(tick, week, delta=2)
 
-    def test_diseases_in_season_and_quick_tests(self):
+    def test_diseases_in_season(self):
         with self.open() as view:
             self.assertEqual(view.locator(".season-item").count(), 2)
             self.assertEqual(view.inner_text("#season-title"), "Myös liikkeellä")
-            self.assertEqual(view.locator(".parts .part").count(), 4)
-            self.assertEqual(view.inner_text("#quick-title"), "Yleisimmät pikatesteissä")
-            self.assertIn("Osuus positiivisista testeistä, koko Suomi", view.inner_text("#quick"))
             view.click("#language")
             self.assertEqual(view.inner_text("#season-title"), "Also around now")
         with self.open("?lang=en", latest=site_samples.latest(season=())) as view:
             self.assertFalse(view.is_visible("#season"))
-            self.assertEqual(view.inner_text("#quick-title"), "Most common in quick tests")
-            self.assertIn("Share of positive tests, all of Finland", view.inner_text("#quick"))
 
     def test_shares_of_the_quick_tests_add_up_to_100(self):
         for share, shown in (({"flu_a": 0.652, "flu_b": 0.012, "covid": 0.162, "rsv": 0.044, "other": 0.13}, [67, 16, 4, 13]),
@@ -427,12 +536,14 @@ class Page(unittest.TestCase):
 
     def test_foot_names_the_sources_first_and_has_one_date(self):
         for query, lines in (
-                ("", ["Lähteet:", "THL, tartuntatautirekisteri", "THL, terveysasemakäynnit", "THL, jätevesiseuranta",
-                      "ArcDia, MariPOC-pikatestit", "Sääsymbolit: Yr/NRK", "Päivitetty 24.12."]),
-                ("?lang=en", ["Sources:", "THL, Infectious Diseases Register", "THL, visits to health centres", "THL, wastewater surveillance",
-                              "ArcDia, MariPOC quick tests", "Weather symbols: Yr/NRK", "Updated 24 Dec"])):
+                ("", ["Lähteet: THL, ArcDia", "Sääsymbolit: Yr/NRK", "Päivitetty 24.12."]),
+                ("?lang=en", ["Sources: THL, ArcDia", "Weather symbols: Yr/NRK", "Updated 24 Dec"])):
             with self.subTest(query), self.open(query) as view:
                 self.assertEqual([plain(one) for one in view.locator("#foot li").all_inner_texts()], lines)
+        latest = site_samples.latest()
+        latest["updated"]["maripoc"] = None
+        with self.open(latest=latest) as view:
+            self.assertEqual(plain(view.inner_text("#foot li >> nth=0")), "Lähteet: THL", "only the ones with data")
 
     def test_list_of_places_has_the_main_towns(self):
         """Not everybody knows the wellbeing services county they live in. The chosen name stays short."""
@@ -535,7 +646,9 @@ class Page(unittest.TestCase):
             self.assertNotEqual(view.evaluate("document.activeElement.dataset.place"), "kymenlaakso")
 
     def test_answer_to_a_tap_stands_in_a_bubble(self):
-        latest = site_samples.latest(force={"kainuu": dict(levels=(2, 4, 0, None), directions=(2, 1, 0, None), borrowed=("covid",))})
+        """The area, the disease with its level, and the arrow with its words. The disease is named because the title of the
+        map has scrolled away by then."""
+        latest =site_samples.latest(force={"kainuu": dict(levels=(2, 4, 0, None), directions=(2, 1, 0, None), borrowed=("covid",))})
         with self.open(latest=latest) as view:
             def layer(name):
                 view.evaluate("document.querySelector('.layers').scrollIntoView({block: 'center'})")
@@ -547,17 +660,18 @@ class Page(unittest.TestCase):
             self.assertEqual(view.inner_text(".hint"), "Napauta aluetta")
             view.click(".pin[data-place=kainuu]")
             self.assertFalse(view.is_visible(".hint"))
-            for name, lines, arrows in (("flu", ["Kainuu", "Kohtalaisesti"], 1), ("rsv", ["Kainuu", "Rauhallista, ennallaan"], 0),
-                                        ("colds", ["Kainuu", "Ei mittaustietoa"], 0),
-                                        ("covid", ["Kainuu", "Ei omaa tuoretta mittausta", "Koko Suomi: harvinaisen paljon"], 1)):
+            for name, lines, arrows in (("flu", ["Kainuu", "Influenssa: kohtalaisesti", "nousee nopeasti"], 1),
+                                        ("rsv", ["Kainuu", "RSV: rauhallista", "ennallaan"], 0),
+                                        ("colds", ["Kainuu", "Flunssa: ei mittaustietoa"], 0),
+                                        ("covid", ["Kainuu", "Ei omaa mittausta", "Korona koko Suomessa: harvinaisen paljon", "nousee"], 1)):
                 with self.subTest(name):
                     layer(name)
-                    self.assertEqual(bubble(), lines)
+                    self.assertEqual([line.strip() for line in bubble()], lines)
                     self.assertEqual(view.locator(".bubble svg").count(), arrows)
             view.click("#language")
-            self.assertEqual(bubble(), ["Kainuu", "No recent measurement of its own", "All Finland: unusually high"])
+            self.assertEqual([line.strip() for line in bubble()], ["Kainuu", "No measurement of its own", "Covid across Finland: unusually high", "rising"])
             layer("rsv")
-            self.assertEqual(bubble(), ["Kainuu", "Calm, steady"])
+            self.assertEqual([line.strip() for line in bubble()], ["Kainuu", "RSV: calm", "steady"])
             view.click(".pin[data-place=kainuu]")
             self.assertFalse(view.is_visible(".bubble"), "a second tap goes back to the whole country")
             self.assertEqual(view.inner_text(".hint"), "Tap an area")
@@ -588,7 +702,7 @@ class Page(unittest.TestCase):
                                 shown += seen();
                             }
                         }
-                        if (shown < 70) wrong.push(['the title is seen for only', shown, 'of 92']);
+                        if (shown < (innerWidth < 360 ? 60 : 75)) wrong.push(['the title is seen for only', shown, 'of 92']);
                         $('#place').value = 'fi';
                         $('#place').dispatchEvent(new Event('change'));
                         if (!seen()) wrong.push('the title does not come back');
@@ -598,8 +712,8 @@ class Page(unittest.TestCase):
     def test_key_beside_lapland_names_all_five_steps(self):
         """The words stand clear of the land and the icons, and so does the hint in the same corner."""
         for width in (320, 390, 768, 1280):
-            for query, steps in (("", ["Rauhallista", "Vähän", "Kohtalaisesti", "Paljon", "Harvinaisen paljon", "Ei omaa tuoretta mittausta"]),
-                                 ("?lang=en", ["Calm", "Low", "Moderate", "High", "Unusually high", "No recent measurement of its own"])):
+            for query, steps in (("", ["Rauhallista", "Vähän", "Kohtalaisesti", "Paljon", "Harvinaisen paljon", "Ei omaa mittausta"]),
+                                 ("?lang=en", ["Calm", "Low", "Moderate", "High", "Unusually high", "No measurement of its own"])):
                 with self.subTest(width=width, query=query), self.open(query, size={"width": width, "height": 800}) as view:
                     view.check("input[name=layer][value=covid]", force=True)
                     self.assertEqual([" ".join(one.split()) for one in view.locator(".map-key > *").all_inner_texts()], steps)
@@ -684,7 +798,8 @@ class Page(unittest.TestCase):
             sheet = view.locator(".sheet")
             self.assertEqual(lines_of(view.inner_text(".sheet-names")),
                              ["Influenssa", "koko Suomi", "Kohtalaisesti", "vähintään kaksinkertaistunut kahdessa viikossa"])
-            self.assertEqual(self.sentence(view), ("72 viikkoa sadasta on ollut tätä rauhallisempia", "Vertailussa viikot vuodesta 2018"))
+            self.assertEqual(self.sentence(view), ("72 viikkoa sadasta on ollut tätä rauhallisempia",
+                                                   "Vertailussa viikot vuodesta 2018. Kesät ovat mukana, korona-aika ei."))
             self.assertEqual(sheet.locator(".this-season").count(), 1)
             self.assertGreaterEqual(sheet.locator(".old-season").count(), 5)
             view.wait_for_selector(".sheet .help-list li")
@@ -731,8 +846,8 @@ class Page(unittest.TestCase):
                         view.wait_for_selector(".sheet", state="hidden")
 
     def test_sheet_with_the_national_figure_tells_why(self):
-        for query, text in (("?alue=kymenlaakso", "Kymenlaakso: ei omaa tuoretta mittausta"),
-                            ("?alue=kymenlaakso&lang=en", "Kymenlaakso: no recent measurement of its own")):
+        for query, text in (("?alue=kymenlaakso", "Kymenlaakso: ei omaa mittausta"),
+                            ("?alue=kymenlaakso&lang=en", "Kymenlaakso: no measurement of its own")):
             with self.subTest(query), self.open(query) as view:
                 view.click("[data-disease=covid]")
                 self.assertEqual(view.inner_text(".sheet .not-own"), text)
@@ -777,12 +892,28 @@ class Page(unittest.TestCase):
             self.assertTrue(view.evaluate("document.querySelector('.sheet-body').lastElementChild.matches('.source')"))
 
     def test_advice_links_follow_the_language(self):
-        for query, names in (("", ["Mikä auttaa: Työterveyslaitos", "ECDC (englanniksi)", "THL: hengitystieinfektiot"]),
-                             ("?lang=en", ["What helps: ECDC", "ECDC on masks", "THL on respiratory infections"])):
+        for query, names in (("", ["Mikä auttaa: Työterveyslaitos", "EU:n tautivirasto ECDC (englanniksi)", "THL: hengitystieinfektiot"]),
+                             ("?lang=en", ["What helps: ECDC, the EU's disease agency", "ECDC on masks", "THL on respiratory infections"])):
             with self.subTest(query), self.open(query) as view:
                 view.click("[data-disease=flu]")
                 view.wait_for_selector(".sheet .help-list li")
                 self.assertEqual(view.locator(".source a").all_inner_texts()[1:], names)
+
+    def test_source_line_says_what_its_date_is(self):
+        """A bare date could be the day of the sample, of publication or of the page."""
+        for query, lines in (
+                ("", {"flu": "THL, tartuntatautirekisteri, uusin tieto 23.12.", "covid": "THL, jätevesiseuranta, uusin tieto 14.12.",
+                      "colds": "THL, terveysasemakäynnit, uusin tieto 23.12.", "puumala": "THL, tartuntatautirekisteri, uusin tieto 23.12."}),
+                ("?lang=en", {"flu": "THL, Infectious Diseases Register, latest data 23 Dec", "covid": "THL, wastewater surveillance, latest data 14 Dec",
+                              "colds": "THL, visits to health centres, latest data 23 Dec", "puumala": "THL, Infectious Diseases Register, latest data 23 Dec"})):
+            told = {}
+            with self.subTest(query), self.open(query) as view:
+                for name in lines:
+                    view.click("[data-disease=%s]" % name)
+                    told[name] = plain(view.locator(".source a").first.inner_text())
+                    view.click(".sheet-close")
+                    view.wait_for_selector(".sheet", state="hidden")
+                self.assertEqual(told, lines)
 
     def test_back_button_closes_the_sheet(self):
         with self.open("?alue=lappi") as view:
@@ -851,7 +982,30 @@ class Page(unittest.TestCase):
         latest["now"]["lappi"]["colds"]["pct"] = 100
         with self.open("?alue=lappi", latest=latest) as view:
             view.click("[data-disease=colds]")
-            self.assertEqual(self.sentence(view), ("99 viikkoa sadasta on ollut tätä rauhallisempia", "Vertailussa koko maan viikot vuodesta 2023"))
+            self.assertEqual(self.sentence(view), ("99 viikkoa sadasta on ollut tätä rauhallisempia", "Vertailussa koko maan viikot vuodesta 2023. Kesät ovat mukana."))
+
+    def test_line_under_the_sentence_tells_the_reference_that_the_code_uses(self):
+        """Since which year, and what is left out: the pandemic for the diseases that its measures held down, and the
+        covid years before the present laboratory method. Summers are in it for all of them."""
+        latest = site_samples.latest(season=site_samples.SEASONAL)
+        for name in site_samples.TILES:
+            latest["now"]["fi"][name].update(level=1, pct=66, record=False)
+        for name in site_samples.SEASONAL:
+            latest["season"]["fi"][name].update(level=1, pct=66)
+        since = {"covid": wastewater.METHOD_SINCE.isocalendar()[0], "colds": build.FIRST_YEAR["visits"]}
+        for query, line, without_the_pandemic, without_the_covid_years in (
+                ("", "Vertailussa viikot vuodesta %d. Kesät ovat mukana%s.", ", korona-aika ei", ", aiemmat koronavuodet eivät"),
+                ("?lang=en", "Compared with the weeks since %d. Summers are included%s.", ", the pandemic weeks are not", ", the earlier covid years are not")):
+            told, expected = {}, {}
+            with self.subTest(query), self.open(query, latest=latest) as view:
+                for name in (*site_samples.TILES, *site_samples.SEASONAL):
+                    left_out = without_the_covid_years if name == "covid" else without_the_pandemic if name in tiles.HELD_DOWN else ""
+                    expected[name] = line % (since.get(name, build.FIRST_YEAR["register"]), left_out)
+                    view.click("[data-disease=%s]" % name)
+                    told[name] = self.sentence(view)[1]
+                    view.click(".sheet-close")
+                    view.wait_for_selector(".sheet", state="hidden")
+                self.assertEqual(told, expected)
 
     def test_sentence_tells_when_the_weeks_are_those_of_the_whole_country(self):
         """For the own figures of an area. A national figure, also where it stands in for an area, is compared with its own past."""
@@ -860,22 +1014,23 @@ class Page(unittest.TestCase):
             latest["now"][place]["colds"]["pct"] = 0
             latest["season"][place]["puumala"].update(level=1, pct=66)
         calmer, least = "%d viikkoa sadasta on ollut tätä rauhallisempia", "Nyt yhtä vähän kuin hiljaisimpina viikkoina"
-        covid = (calmer % 58, "Vertailussa viikot vuodesta 2025. Aiemmat koronavuodet eivät ole mukana.")
+        covid = (calmer % 58, "Vertailussa viikot vuodesta 2025. Kesät ovat mukana, aiemmat koronavuodet eivät.")
         self.assert_sentences(latest, ("flu", "covid", "colds", "puumala"), {
-            "": ((calmer % 72, "Vertailussa viikot vuodesta 2018"), covid,
-                 (least, "Vertailussa viikot vuodesta 2023"), (calmer % 66, "Vertailussa viikot vuodesta 2018")),
-            "?alue=kainuu": ((calmer % 72, "Vertailussa koko maan viikot vuodesta 2018"), covid,
-                             (least, "Vertailussa koko maan viikot vuodesta 2023"),
-                             (calmer % 66, "Vertailussa koko maan viikot vuodesta 2018")),
+            "": ((calmer % 72, "Vertailussa viikot vuodesta 2018. Kesät ovat mukana, korona-aika ei."), covid,
+                 (least, "Vertailussa viikot vuodesta 2023. Kesät ovat mukana."), (calmer % 66, "Vertailussa viikot vuodesta 2018. Kesät ovat mukana.")),
+            "?alue=kainuu": ((calmer % 72, "Vertailussa koko maan viikot vuodesta 2018. Kesät ovat mukana, korona-aika ei."), covid,
+                             (least, "Vertailussa koko maan viikot vuodesta 2023. Kesät ovat mukana."),
+                             (calmer % 66, "Vertailussa koko maan viikot vuodesta 2018. Kesät ovat mukana.")),
         })
         calmer, least = "%d of 100 weeks have been calmer than this", "As little now as in the quietest weeks"
-        covid = (calmer % 58, "Compared with the weeks since 2025. The earlier covid years are not included.")
+        covid = (calmer % 58, "Compared with the weeks since 2025. Summers are included, the earlier covid years are not.")
         self.assert_sentences(latest, ("flu", "covid", "colds", "puumala"), {
-            "?lang=en": ((calmer % 72, "Compared with the weeks since 2018"), covid,
-                         (least, "Compared with the weeks since 2023"), (calmer % 66, "Compared with the weeks since 2018")),
-            "?lang=en&alue=kainuu": ((calmer % 72, "Compared with the weeks of all Finland since 2018"), covid,
-                                     (least, "Compared with the weeks of all Finland since 2023"),
-                                     (calmer % 66, "Compared with the weeks of all Finland since 2018")),
+            "?lang=en": ((calmer % 72, "Compared with the weeks since 2018. Summers are included, the pandemic weeks are not."), covid,
+                         (least, "Compared with the weeks since 2023. Summers are included."),
+                         (calmer % 66, "Compared with the weeks since 2018. Summers are included.")),
+            "?lang=en&alue=kainuu": ((calmer % 72, "Compared with the weeks of all Finland since 2018. Summers are included, the pandemic weeks are not."), covid,
+                                     (least, "Compared with the weeks of all Finland since 2023. Summers are included."),
+                                     (calmer % 66, "Compared with the weeks of all Finland since 2018. Summers are included.")),
         })
 
     def test_sentence_for_one_week_and_for_less_than_one(self):
@@ -883,13 +1038,13 @@ class Page(unittest.TestCase):
         for place in ("fi", "kainuu"):
             latest["now"][place]["flu"].update(level=0, pct=1.9, cases=40)
             latest["now"][place]["rsv"].update(level=0, pct=0.9, cases=40)
-        whole, area = "Vertailussa viikot vuodesta 2018", "Vertailussa koko maan viikot vuodesta 2018"
-        for query, compared in (("", whole), ("?alue=kainuu", area)):
+        for query, whose in (("", ""), ("?alue=kainuu", "koko maan ")):
+            compared = "Vertailussa %sviikot vuodesta 2018. Kesät ovat mukana, korona-aika ei." % whose
             self.assert_sentences(latest, ("flu", "rsv"), {query: (
                 ("1 viikko sadasta on ollut tätä rauhallisempi", compared), ("Nyt yhtä vähän kuin hiljaisimpina viikkoina", compared))})
+        compared = "Compared with the weeks since 2018. Summers are included, the pandemic weeks are not."
         self.assert_sentences(latest, ("flu", "rsv"), {"?lang=en": (
-            ("1 of 100 weeks has been calmer than this", "Compared with the weeks since 2018"),
-            ("As little now as in the quietest weeks", "Compared with the weeks since 2018"))})
+            ("1 of 100 weeks has been calmer than this", compared), ("As little now as in the quietest weeks", compared))})
 
     def assert_sentences(self, latest, names, said):
         """`said` is {query: the sentence of each of `names` with the line below it}."""
@@ -902,16 +1057,19 @@ class Page(unittest.TestCase):
                     view.wait_for_selector(".sheet", state="hidden")
 
     def test_national_chart_where_an_area_has_only_single_cases(self):
-        """It shows the steps of the country as well, not those of the area."""
-        few = {"fi": self.series["puumala"]["fi"], "kymenlaakso": {"2025": [[40, 0.5], [41, 0]], "2026": [[40, 0], [41, 1.5]]}}
+        """It shows the steps of the country as well, not those of the area. The heading says whose chart it is, so the title
+        does not say it again."""
+        few ={"fi": self.series["puumala"]["fi"], "kymenlaakso": {"2025": [[40, 0.5], [41, 0]], "2026": [[40, 0], [41, 1.5]]}}
         latest = site_samples.latest()
         latest["season"]["fi"]["puumala"]["edges"] = [1, 2, 3, 9000]                 # the last one is far above the chart
         latest["season"]["kymenlaakso"]["puumala"]["edges"] = [6000, 7000, 8000, 9000]
-        for places, notes, bands in ((few, 1, 4), (self.series["puumala"], 0, 1)):
-            with self.subTest(notes), self.open("?alue=kymenlaakso", latest, {**self.series, "puumala": places}) as view:
+        for places, headings, title, bands in ((few, ["Koko Suomi"], "Todetut tapaukset, 2 viikon keskiarvo", 4),
+                                               (self.series["puumala"], [], "Kymenlaakso: todetut tapaukset, 2 viikon keskiarvo", 1)):
+            with self.subTest(title), self.open("?alue=kymenlaakso", latest, {**self.series, "puumala": places}) as view:
                 view.click("[data-disease=puumala]")
                 view.wait_for_selector(".sheet .plot svg")
-                self.assertEqual(view.locator(".chart-place .chart-whole").all_inner_texts(), ["Koko Suomi"] * notes)
+                self.assertEqual(view.locator(".chart-place .chart-whole").all_inner_texts(), headings)
+                self.assertEqual(plain(view.inner_text(".chart-title")), title)
                 self.assertEqual(view.locator(".plot .band").count(), bands)
 
     def test_weeks_of_the_chart_are_matched_by_their_number(self):
@@ -984,7 +1142,6 @@ class Page(unittest.TestCase):
                 view.wait_for_selector(".sheet .plot svg")
                 view.click(".numbers summary")
                 view.wait_for_selector(".numbers tbody tr")
-                self.assertEqual(plain(view.inner_text(".numbers-title")), plain(view.inner_text(".chart-title")))
                 self.assertEqual(view.get_attribute(".numbers-scroll", "aria-labelledby"), view.get_attribute(".numbers-title", "id"))
                 now = view.locator(".numbers tr[aria-current]")
                 self.assertEqual([plain(one) for one in now.locator("th, td").all_inner_texts()[:2]], ["51", monday])
@@ -1008,23 +1165,86 @@ class Page(unittest.TestCase):
                 view.wait_for_selector(".numbers-box:not(.more-below)")
                 self.assertEqual(more(), {"more-above"})
 
-    def test_titles_of_the_chart_in_plain_words(self):
-        for query, titles in (
-                ("", ("Todettuja tapauksia viikossa / 100 000 asukasta, 2 viikon keskiarvo", "Koronavirusta jätevedessä, 2 näytteen keskiarvo",
-                      "Flunssakäyntejä terveysasemilla viikossa / 100 000 asukasta, 2 viikon keskiarvo")),
-                ("?lang=en", ("Confirmed cases a week per 100 000 people, two-week average", "Covid virus in wastewater, average of two samples",
-                              "Visits to health centres for colds a week per 100 000 people, two-week average"))):
-            with self.subTest(query), self.open(query) as view:
-                for name, title in zip(("flu", "covid", "colds"), titles):
+    def test_title_of_the_chart_is_short_and_names_the_area_first(self):
+        """The unit stands where the figures are: in the caption of the table and in the description for screen readers."""
+        finnish = (("todetut tapaukset, 2 viikon keskiarvo", "Todettuja tapauksia viikossa / 100 000 asukasta, 2 viikon keskiarvo"),
+                   ("koronavirus jätevedessä, 2 näytteen keskiarvo",
+                    "Koronavirusta jätevedessä, miljoonaa RNA-kopiota / 1 000 henkilöä / vrk, 2 näytteen keskiarvo"),
+                   ("flunssakäynnit terveysasemilla, 2 viikon keskiarvo",
+                    "Flunssakäyntejä terveysasemilla viikossa / 100 000 asukasta, 2 viikon keskiarvo"))
+        english = (("confirmed cases, two-week average", "Confirmed cases a week per 100 000 people, two-week average"),
+                   ("covid virus in wastewater, average of two samples",
+                    "Covid virus in wastewater, millions of RNA copies per 1 000 people a day, average of two samples"),
+                   ("visits to health centres for colds, two-week average",
+                    "Visits to health centres for colds a week per 100 000 people, two-week average"))
+        latest = site_samples.latest(force={"kainuu": dict(levels=(2, 4, 1, 0), borrowed=("covid",))})
+        for query, areas, texts in (("", ("Koko Suomi",) * 3, finnish), ("?alue=kainuu", ("Kainuu", "Koko Suomi", "Kainuu"), finnish),
+                                    ("?lang=en", ("All Finland",) * 3, english), ("?lang=en&alue=kainuu", ("Kainuu", "All Finland", "Kainuu"), english)):
+            with self.subTest(query), self.open(query, latest=latest) as view:
+                told = []
+                for name in ("flu", "covid", "colds"):
                     view.click("[data-disease=%s]" % name)
-                    self.assertEqual(plain(view.inner_text(".chart-title")), title)
+                    view.wait_for_selector(".sheet .plot svg")
+                    view.evaluate("document.querySelector('.numbers summary').click()")
+                    view.wait_for_selector(".numbers-title")
+                    told.append((plain(view.inner_text(".chart-title")), plain(view.inner_text(".numbers-title")),
+                                 plain(view.get_attribute(".plot", "aria-label")).split(". ")[0]))
                     view.click(".sheet-close")
                     view.wait_for_selector(".sheet", state="hidden")
+                self.assertEqual(told, [("%s: %s" % (area, short), unit, unit) for area, (short, unit) in zip(areas, texts)])
+
+    def test_scale_of_the_chart_is_in_its_bands_and_not_in_figures(self):
+        """The figures stand in the reading, in the table and in the description for screen readers."""
+        latest = site_samples.latest()
+        latest["now"]["fi"]["colds"].update(level=None, pct=None, dir=None, edges=None)           # fog, so there are no bands either
+        found = {}
+        with self.open(latest=latest) as view:
+            for name in ("flu", "covid", "colds"):
+                view.click("[data-disease=%s]" % name)
+                view.wait_for_selector(".sheet .plot svg")
+                found[name] = view.evaluate("""() => {
+                    const all = name => [...document.querySelectorAll('.plot ' + name)], left = list => Math.min(...list.map(one => one.getBBox().x));
+                    return [all('svg text').map(one => one.textContent), all('.base').length, left(all('.band, .base')), left(all('svg text'))]; }""")
+                view.click(".sheet-close")
+                view.wait_for_selector(".sheet", state="hidden")
+        for name, (words, base, chart, text) in found.items():
+            with self.subTest(name):
+                self.assertEqual([one for one in words if any(sign.isdigit() for sign in one) and not one.startswith("vk") and "–" not in one], [],
+                                 "only a week and the seasons have figures")
+                self.assertEqual(base, 1)
+                self.assertLessEqual(chart, 1, "the chart takes the whole width")
+                self.assertGreaterEqual(text, 0, "the name of the first month is whole")
+
+    def test_word_now_has_the_symbol_of_the_level_beside_it(self):
+        """So the dot says the same as the head of the sheet, also in a band that is too low for a symbol of its own. It lies
+        on its sky, as on the map: a pale cloud is lost among the lines."""
+        latest = site_samples.latest(force={"fi": dict(levels=(3, 4, 0, None), directions=(2, 1, 0, None))})
+        for width in (320, 390, 1280):
+            found = {}
+            with self.subTest(width), self.open(latest=latest, size={"width": width, "height": 800}) as view:
+                for name in site_samples.TILES:
+                    view.click("[data-disease=%s]" % name)
+                    view.wait_for_selector(".sheet .plot svg")
+                    found[name] = view.evaluate("""() => {
+                        const all = name => [...document.querySelectorAll('.plot ' + name)];
+                        return [all('.now-symbol').map(one => one.classList[1] + ' ' + one.querySelector('image').getAttribute('href')),
+                            ...['.last', '.now-symbol', '.dot'].map(name =>
+                            all(name).map(one => { const b = one.getBBox(); return [b.x, b.y, b.x + b.width, b.y + b.height]; })[0])]; }""")
+                    view.click(".sheet-close")
+                    view.wait_for_selector(".sheet", state="hidden")
+                self.assertEqual({name: symbols for name, (symbols, *_) in found.items()},
+                                 {"flu": ["s3 icons/dark/10.svg"], "covid": ["s4 icons/dark/11.svg"], "rsv": ["s0 icons/01d.svg"], "colds": []})
+                for name, (_, word, sign, dot) in found.items():
+                    if sign:
+                        self.assertTrue(0 <= sign[0] - word[2] <= 5, "right after the word: " + name)
+                        self.assertAlmostEqual((sign[1] + sign[3]) / 2, (word[1] + word[3]) / 2, delta=2, msg=name)
+                        self.assertTrue(sign[2] <= dot[0] or sign[0] >= dot[2] or sign[3] <= dot[1] + 3, "clear of the dot: " + name)
 
     def test_chart_draws_the_two_week_mean_that_the_level_rests_on(self):
         year = [[w, 10] for w in (*range(27, 53), *range(1, 26))]
         flu = {"2025": year + [[26, 30]], "2026": [[27, 50], [28, 50], [49, 10], [50, 20], [51, 40]]}
-        for query, now, spoken in (("", "nyt", "Tämä kausi, vk 51: 30,0."), ("?lang=en", "now", "This season, week 51: 30.0.")):
+        for query, now, spoken in (("", "nyt", "Tämä kausi, vk 51: 30,0. Aiemmat kaudet, korkein 2025–26: 20,0."),
+                                   ("?lang=en", "now", "This season, week 51: 30.0. Earlier seasons, highest 2025–26: 20.0.")):
             with self.subTest(query), self.open(query, series={**self.series, "flu": {"fi": flu}}) as view:
                 view.click("[data-disease=flu]")
                 view.wait_for_selector(".sheet .plot svg")
@@ -1078,7 +1298,7 @@ class Page(unittest.TestCase):
                 symbols, bands, end = view.evaluate("""() => {
                     const box = one => { const b = one.getBBox(); return [b.x, b.y, b.x + b.width, b.y + b.height]; };
                     const all = name => [...document.querySelectorAll('.plot ' + name)];
-                    return [all('image').map(one => [one.getAttribute('href'), box(one)]), all('.band').map(box),
+                    return [all('.band-symbol').map(one => [one.getAttribute('href'), box(one)]), all('.band').map(box),
                             Math.max(...all('.old-season').map(one => box(one)[2]))]; }""")
                 self.assertEqual([name for name, _ in symbols], ["icons/46.svg", "icons/10.svg", "icons/11.svg"])
                 for (name, (left, top, right, bottom)), band in zip(symbols, bands[2:]):
@@ -1166,17 +1386,17 @@ class Page(unittest.TestCase):
         """The name would seem to belong to the red line that covers the peak."""
         def hill(top, weeks):
             return [[w, top - 5 * abs(w - 40)] for w in weeks]
-        for top, names in ((100, 0), (103, 0), (80, 1)):
+        for top, query, names in ((100, "", []), (103, "", []), (80, "", ["korkein 2025–26"]), (80, "?lang=en", ["highest 2025–26"])):
             seasons = {**self.LOW, "2025": hill(100, range(27, 53)), "2026": hill(top, range(27, 52))}
-            with self.subTest(top), self.open(series={**self.series, "flu": {"fi": seasons}}) as view:
+            with self.subTest(query, top=top), self.open(query, series={**self.series, "flu": {"fi": seasons}}) as view:
                 view.click("[data-disease=flu]")
                 view.wait_for_selector(".sheet .plot svg")
-                self.assertEqual(view.locator(".plot .name").count(), names)
+                self.assertEqual(view.locator(".plot .name").all_text_contents(), names)
 
     def test_old_name_does_not_stand_beside_the_dot_of_this_season(self):
         """There it would seem to name the dot. On a wider screen there is room for both."""
         year = (*range(27, 53), *range(1, 27))
-        seasons = {**self.LOW, "2025": [[w, 100 - 4 * abs(at - 32)] for at, w in enumerate(year)], "2026": [[w, 4.2 * (w - 26)] for w in range(27, 52)]}
+        seasons = {**self.LOW, "2025": [[w, 100 - 4 * abs(at - 34)] for at, w in enumerate(year)], "2026": [[w, 4.2 * (w - 26)] for w in range(27, 52)]}
         for width, names in ((320, 0), (390, 1)):
             with self.subTest(width), self.open(series={**self.series, "flu": {"fi": seasons}}, size={"width": width, "height": 800}) as view:
                 view.click("[data-disease=flu]")
@@ -1184,6 +1404,7 @@ class Page(unittest.TestCase):
                 self.assertEqual(view.locator(".plot .name").count(), names)
 
     def test_word_at_the_last_point_stands_clear_of_its_own_line(self):
+        """With the symbol beside it."""
         autumn, year = range(27, 52), (*range(27, 54), *range(1, 26))
         for name, points, place in (("rising", [[w, 10 * (w - 26)] for w in autumn], "left"),
                                     ("level", [[w, 0] for w in autumn], "right"),
@@ -1192,11 +1413,17 @@ class Page(unittest.TestCase):
             with self.subTest(name), self.open(series={**self.series, "flu": {"fi": seasons}}) as view:
                 view.click("[data-disease=flu]")
                 view.wait_for_selector(".sheet .plot svg")
-                word, dot = view.evaluate("""['.plot .last', '.plot .dot'].map(name => {
-                    const b = document.querySelector(name).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; })""")
-                found = "left" if word[1] < dot[0] else "right" if word[0] > dot[1] else "above" if word[3] <= dot[2] + 3 else "over"
+                word, sign, dot, crossed = view.evaluate("""() => {
+                    const box = name => { const b = document.querySelector('.plot ' + name).getBBox(); return [b.x, b.x + b.width, b.y, b.y + b.height]; };
+                    const line = document.querySelector('.plot .this-season'), long = line.getTotalLength();
+                    const along = Array.from({length: Math.ceil(long)}, (_, i) => line.getPointAtLength(i));
+                    const word = box('.last'), sign = box('.now-symbol');
+                    return [word, sign, box('.dot'), along.filter(p => p.x > word[0] && p.x < sign[1] && p.y > sign[2] + 1 && p.y < sign[3] - 1).length]; }""")
+                both = (word[0], sign[1], min(word[2], sign[2]), max(word[3], sign[3]))
+                found = "left" if both[1] < dot[0] else "right" if both[0] > dot[1] else "above" if both[3] <= dot[2] + 3 else "over"
                 self.assertEqual(found, place)
-                self.assertLessEqual(word[1], view.evaluate("document.querySelector('.plot svg').getBoundingClientRect().right"))
+                self.assertEqual(crossed, 0, "the line runs through neither of them")
+                self.assertLessEqual(sign[1], view.evaluate("document.querySelector('.plot svg').clientWidth"))
 
     # ---- language and place ----
 
@@ -1294,16 +1521,19 @@ class Page(unittest.TestCase):
                 ("latest.json", "#place-name", None, failure, "Tietoja ei saatu ladattua."),
                 ("series.json", ".pin", "[data-disease=flu]", chart, "Kaaviota ei saatu ladattua."),
                 ("map.json", ".tile", None, lambda view: str(view.is_visible("#map-card")), "False")):
-            with self.subTest(holds), self.open(held=[], holds=holds, ready=ready) as view:
+            with self.subTest(holds), self.open(held=[], holds=holds, ready=ready, stopped=True) as view:
                 if opens:
                     view.click(opens)
                 before = seen(view)
                 self.assertNotEqual(before, text)
-                view.clock.fast_forward(19000)
+                view.clock.fast_forward(19900)
                 view.wait_for_timeout(200)
                 self.assertEqual(seen(view), before)
-                view.clock.fast_forward(1500)
-                view.wait_for_timeout(200)
+                view.clock.fast_forward(200)
+                for _ in range(100):
+                    if seen(view) == text:
+                        break
+                    view.wait_for_timeout(100)
                 self.assertEqual(seen(view), text)
 
     def test_without_javascript_the_message_stands_under_the_header(self):
@@ -1312,10 +1542,18 @@ class Page(unittest.TestCase):
             self.assertFalse(view.is_visible("#place-name"), "nothing is on its way")
 
     def test_note_on_old_sources(self):
-        with self.open() as view:
-            self.assertFalse(view.is_visible("#old"), "10 days is not yet old")
-        with self.open(now="2026-12-25T09:00:00+02:00") as view:
-            self.assertEqual(view.inner_text("#old"), "Yli 10 päivää vanhaa tietoa: jätevesi (14.12.)")
+        """Wastewater is old after 14 days, for its newest sample is often that old when the next report comes; the others after 10."""
+        def note(query="", **days):
+            """What the page says on 24 December when a source is so many days old and the others two."""
+            updated = {name: "2026-12-%02d" % (24 - days.get(name, 2)) for name in ("register", "visits", "wastewater", "maripoc")}
+            with self.open(query, latest=site_samples.latest(updated=updated)) as view:
+                return plain(view.inner_text("#old")) if view.is_visible("#old") else None
+        for source, limit, name in (("wastewater", 14, "jätevesi"), ("register", 10, "tartuntatautirekisteri"),
+                                    ("visits", 10, "terveysasemakäynnit"), ("maripoc", 10, "pikatestit")):
+            with self.subTest(source):
+                self.assertIsNone(note(**{source: limit}))
+                self.assertEqual(note(**{source: limit + 1}), "Vanhaa tietoa: %s (%d.12.)" % (name, 23 - limit))
+        self.assertEqual(note("?lang=en", wastewater=15, maripoc=11), "Old data: wastewater (9 Dec), quick tests (13 Dec)")
 
     # ---- the promises of the page ----
 
@@ -1388,6 +1626,11 @@ class Page(unittest.TestCase):
         """The whole text of one language on one line, seen or not."""
         return " ".join(plain(view.locator("article[lang=%s]" % language).text_content()).split())
 
+    def first_years(self):
+        """Of the comparisons, by where the figures come from. The pipeline itself is needed here only."""
+        import build
+        return {**build.FIRST_YEAR, "wastewater": build.wastewater.METHOD_SINCE.isocalendar()[0]}
+
     def test_about_page_in_both_languages(self):
         with self.open(page="tietoa.html") as view:
             self.assertTrue(view.is_visible("article[lang=fi]"))
@@ -1396,10 +1639,10 @@ class Page(unittest.TestCase):
             self.assertTrue(view.is_visible("article[lang=en]"))
             self.assertFalse(view.is_visible("article[lang=fi]"))
             for language, kept in (
-                    ("fi", ("Yr/NRK", "kun tilanne ei ole rauhallinen",
-                            "Palvelin (GitHub) voi kirjata laitteesi IP-osoitteen ja sivun osoitteen, siis myös alueen")),
-                    ("en", ("Yr/NRK", "unless all is calm",
-                            "The server (GitHub) may record the IP address of your device and the address of the page, and so the area"))):
+                    ("fi", ("Yr/NRK", "sen neljästä taudista, jonka taso on korkein",
+                            "Se tallentaa laitteesi IP-osoitteen ja ehkä myös valitsemasi alueen")),
+                    ("en", ("Yr/NRK", "whichever of four diseases is on the highest level",
+                            "It stores the IP address of your device and perhaps also the area you have chosen"))):
                 for text in kept:
                     with self.subTest(language, text=text):
                         self.assertIn(text, self.about(view, language))
@@ -1407,56 +1650,115 @@ class Page(unittest.TestCase):
             built = "one => [...one.querySelectorAll('h1, h2, p, li, tr, th, td, a')].map(part => part.tagName).join(' ')"
             self.assertEqual(*(view.locator("article[lang=%s]" % one).evaluate(built) for one in ("fi", "en")), "the two say the same")
 
+    def test_about_page_is_short(self):
+        """It is read on a phone. A word is whatever stands between two spaces once every tag is one."""
+        page = (SITE / "tietoa.html").read_text(encoding="utf-8")
+        for language, most in (("fi", 700), ("en", 1060)):
+            with self.subTest(language):
+                article = re.search(r'<article[^>]* lang="%s">(.*?)</article>' % language, page, re.S).group(1)
+                self.assertLessEqual(len(re.sub(r"<[^>]+>", " ", article).split()), most)
+
     def test_about_page_tells_the_levels_as_the_code_has_them(self):
-        """The words of text.js, and the limits of rules.py: those of the other diseases and those of flu."""
+        """The words of text.js, and the limits of rules.py: those of the other diseases and those of flu.
+        The rule that only covid has stands right under the storm."""
         both = rules.LEVEL_EDGES, rules.OWN_EDGES["flu"]
         with self.open(page="tietoa.html") as view:
-            for language, under in (("fi", "alle %d"), ("en", "under %d")):
+            for language, under, storm, own in (
+                    ("fi", "alle %d", "Korona saa ukkosen vain, kun sen luku on korkein vuoden %d alun jälkeen.", "Influenssalla on omat rajat, jotta"),
+                    ("en", "under %d", "Covid gets a thunderstorm only when its figure is the highest since the start of %d.", "Flu has limits of its own, so that")):
                 words = view.evaluate("one => [...Tautisaa.words[one].levels, Tautisaa.words[one].fog]", language)
                 rows = view.locator("article[lang=%s] .levels tbody tr" % language).evaluate_all(
                     "all => all.map(row => [...row.cells].map(cell => cell.textContent.trim()))")
                 limits = [[under % edges[0], *("%d\u2013%d" % (low, high - 1) for low, high in zip(edges, edges[1:])),
                            "%d\u2013100" % edges[-1]] for edges in both]
                 with self.subTest(language):
-                    self.assertEqual([row[0] for row in rows], words)
+                    self.assertEqual([row[0] for row in rows], [*words[:5], storm % self.first_years()["wastewater"], words[5]])
+                    self.assertEqual(view.locator("article[lang=%s] .levels td[colspan='3']" % language).evaluate("cell => getComputedStyle(cell).textAlign"),
+                                     "left", "a sentence, and no figure")
                     self.assertEqual([tuple(row[1:]) for row in rows[:5]], list(zip(*limits)))
-                    example = view.locator("article[lang=%s] .levels + p" % language).text_content().lower()
-                    for edges in both:
-                        self.assertIn(words[sum(82 >= edge for edge in edges)].lower(), example, "the level of 82 weeks")
+                    self.assertIn(own, view.locator("article[lang=%s] .levels + p" % language).text_content(), "why there are two columns")
+
+    def test_about_page_says_since_when_a_disease_is_compared(self):
+        years = self.first_years()
+        self.assertEqual(sorted(years.values()), [2018, 2023, 2025])
+        with self.open(page="tietoa.html") as view:
+            for language, since in (("fi", "vertailu alkaa vuodesta %d"), ("en", "comparison starts in %d")):
+                for source, year in years.items():
+                    with self.subTest(language, source=source):
+                        self.assertIn(since % year, self.about(view, language).lower())
+
+    def test_about_page_calls_the_parts_as_the_front_page_does(self):
+        picked = """one => [...['season', 'weeks', 'quick', 'whole', 'other', 'quickNote'].map(name => Tautisaa.words[one][name]),
+                           Tautisaa.words[one].against('')]"""
+        with self.open(page="tietoa.html") as view:
+            for language, quoted in (("fi", "\u201d%s\u201d"), ("en", "\u201c%s\u201d")):
+                *parts, whole, other, note, compared = map(plain, view.evaluate(picked, language))
+                bold = [name.rstrip(":") for name in view.locator("article[lang=%s] b" % language).all_text_contents()]
+                for part in parts:
+                    with self.subTest(language, part=part):
+                        self.assertIn(part, bold)
+                for words in (quoted % whole, quoted % other, note.split(",")[0], compared.lstrip(". ")):
+                    with self.subTest(language, words=words):
+                        self.assertIn(words.lower(), self.about(view, language).lower())
 
     def test_about_page_has_an_arrow_for_a_change_and_a_word_for_none(self):
         with self.open(page="tietoa.html") as view:
             for language, quoted in (("fi", "\u201d%s\u201d"), ("en", "\u201c%s\u201d")):
-                names = view.evaluate("one => Tautisaa.words[one].dirs", language)
+                names, fast = view.evaluate("one => [Tautisaa.words[one].dirs, Tautisaa.words[one].fast]", language)
                 with self.subTest(language):
+                    told = view.locator("article[lang=%s] .arrow-list li" % language).all_text_contents()
+                    self.assertEqual([line.strip().startswith(fast + ": ") for line in told], [True, False, False, True],
+                                     "the word that a double arrow has on the front page")
                     self.assertEqual(view.locator("article[lang=%s] .arrow-list svg" % language).evaluate_all(
                         "all => all.map(one => one.getAttribute('aria-label'))"), [names[one] for one in ("2", "1", "-1", "-2")])
                     self.assertIn(quoted % names["0"], self.about(view, language))
 
     def test_about_page_answers_what_its_first_readers_asked(self):
-        """What a draft is, what the strip adds up, how the number of people ill comes about, which towns, which germs."""
+        """What a draft is, what the strip adds up, which towns, which germs, what the correction of an area is for."""
         places = json.loads((SITE.parent / "pipeline" / "places.json").read_text(encoding="utf-8"))
         towns = [place["plant_city"] for place in places if "plant_city" in place]
         self.assertEqual(len(towns), 8)
-        ill = [",".join(map(str, pair)) for pair in (rules.INFECTIONS_A_YEAR, rules.DAYS_ILL)]
-        self.assertEqual(ill, ["2,4", "7,10"], "14 to 40 days a year")
-        usual, busy = ("%d\u2013%d" % tuple(map(round, rules.ill_of_20(factor))) for factor in (1, 1.5))
         with self.open(page="tietoa.html") as view:
             for language, told, gone in (
-                    ("fi", ("ulkoasu ja sanat voivat vielä muuttua", "Tauteja ei lasketa yhteen", "adenovirus", "metapneumovirus", "parainfluenssa"),
-                     ("rittäin paljon", "auden taudit", "Suomen kartta")),
-                    ("en", ("the look and the words may still change", "The diseases are not added up", "adenovirus", "metapneumovirus", "parainfluenza"),
-                     ("ery high", "in season", "outline of Finland"))):
-                text, steps = self.about(view, language), view.locator("article[lang=%s] ol" % language).text_content()
-                for one in (*told, *towns, "OC43"):
+                    ("fi", ("ulkoasu ja sanat voivat vielä muuttua", "Tauteja ei lasketa yhteen", "adenovirus", "metapneumovirus", "parainfluenssa",
+                            "jottei alue näyttäisi muita pahemmalta vain siksi, että siellä testataan paljon", "Se voi määrätä myös alueen ison kuvan"),
+                     ("rittäin paljon", "auden taudit", "Suomen kartta", "puolitetaan", "viitenä viivana")),
+                    ("en", ("the look and the words may still change", "The diseases are not added up", "adenovirus", "metapneumovirus", "parainfluenza",
+                            "so that an area does not look worse than others just because many people are tested there", "It can also decide the area\u2019s main picture"),
+                     ("ery high", "in season", "outline of Finland", "figure is halved", "five dashes"))):
+                text = self.about(view, language)
+                for one in (*told, *towns):
                     with self.subTest(language, told=one):
                         self.assertIn(one, text)
-                for one in ("2\u20134", "7\u201310", "14\u201340", usual, busy):
-                    with self.subTest(language, step=one):
-                        self.assertIn(one, steps)
                 for one in gone:
                     with self.subTest(language, gone=one):
                         self.assertNotIn(one, text)
+
+    def test_about_page_tells_how_the_number_of_people_ill_comes_about(self):
+        """With the figures of rules.py and their source, which has them for adults and more colds for children."""
+        infections, days, usual = ("%d\u2013%d" % tuple(map(round, pair)) for pair in (rules.INFECTIONS_A_YEAR, rules.DAYS_ILL, rules.ill_of_20(1)))
+        with self.open(page="tietoa.html") as view:
+            for language, told in (
+                    ("fi", ("Aikuisella on vuodessa keskimäärin %s hengitystieinfektiota, ja yksi kestää %s päivää" % (infections, days),
+                            "Lapsilla niitä on enemmän", "Tavallisesti sairaana on siis noin %s ihmistä 20:stä" % usual)),
+                    ("en", ("An adult has %s respiratory infections a year on average, and one lasts %s days" % (infections, days),
+                            "Children have more", "So usually about %s people out of 20 are ill" % usual))):
+                steps = view.locator("article[lang=%s] ol" % language)
+                for one in told:
+                    with self.subTest(language, told=one):
+                        self.assertIn(one, plain(steps.text_content()))
+                with self.subTest(language, source="Heikkinen and Järvinen, Lancet 2003"):
+                    self.assertEqual(steps.locator("a[href='https://pmc.ncbi.nlm.nih.gov/articles/PMC7112468/']").count(), 1)
+
+    def test_about_page_says_what_an_unknown_name_is_where_it_first_stands(self):
+        with self.open(page="tietoa.html") as view:
+            for language, said in (("fi", ("EU:n tautivirasto ECDC", "suomalaisen ArcDia-yrityksen", "yhdysvaltalainen GitHub-yritys")),
+                                   ("en", ("EU\u2019s disease agency ECDC", "ArcDia, a Finnish company", "GitHub, an American company"))):
+                text = self.about(view, language)
+                for name, words in zip(("ECDC", "ArcDia", "GitHub"), said):
+                    with self.subTest(language, name=name):
+                        self.assertIn(words, text)
+                        self.assertEqual(text.index(name), text.index(words) + words.index(name))
 
 
 if __name__ == "__main__":

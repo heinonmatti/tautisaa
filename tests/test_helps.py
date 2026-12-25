@@ -39,6 +39,13 @@ class Advice(unittest.TestCase):
                     self.assertLessEqual(len(line), 120)
                     self.assertRegex(line, r"^\S[^\n]*\.$")
 
+    def test_covid_line_is_true_in_every_area(self):
+        """The figure is that of one city in some areas and that of the whole country in the others: the line names neither."""
+        for language, told, place in (("fi", "jätevedessä", "kaupun|Suome"), ("en", "wastewater", "town|cit|Finland")):
+            with self.subTest(language):
+                self.assertIn(told, HELPS["covid"]["what"][language])
+                self.assertNotRegex(HELPS["covid"]["what"][language], place)
+
     def test_what_is_counted_can_be_read_on_a_page_of_thl(self):
         for name in ("flu", "covid", "colds"):
             for language in ("fi", "en"):
@@ -77,6 +84,16 @@ class Advice(unittest.TestCase):
                     with self.subTest(name, url=link["url"]):
                         self.assertIn(re.match(r"https://([^/]+)/", link["url"]).group(1), HOSTS)
                         self.assertTrue(link["name"])
+
+    def test_the_first_link_to_ecdc_says_what_it_is(self):
+        """The four letters alone mean nothing to most readers."""
+        told = {"fi": "EU:n tautivirasto ECDC (englanniksi)", "en": "ECDC, the EU's disease agency"}
+        first = [(name, language, next((link["name"] for link in advice["sources"][language] if "ecdc.europa.eu" in link["url"]), None))
+                 for name, advice in HELPS.items() for language in told]
+        self.assertEqual({language for _, language, link in first if link}, set(told), "in both languages")
+        for name, language, link in first:
+            with self.subTest(name, language=language):
+                self.assertIn(link, (None, told[language]))
 
 
 if __name__ == "__main__":

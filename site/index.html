@@ -69,10 +69,22 @@
     <p class="old" id="old" hidden></p>
   </section>
 
+  <section class="card season" id="season" aria-labelledby="season-title" hidden>
+    <h2 class="card-title" id="season-title" data-t="season">Myös liikkeellä</h2>
+    <div class="season-list" id="season-list"></div>
+  </section>
+
   <section class="card people-card" id="people-card" aria-labelledby="people-title">
-    <h2 class="card-title" id="people-title">&nbsp;</h2>
-    <div class="people" id="people" aria-hidden="true"></div>
-    <p class="small" id="people-text"></p>
+    <div id="ill">
+      <h2 class="card-title" id="people-title">&nbsp;</h2>
+      <div class="people" id="people" aria-hidden="true"></div>
+      <p class="small" id="people-text"></p>
+    </div>
+    <div class="quick" id="quick" hidden>
+      <h2 class="card-title" id="quick-title" data-t="quick">Yleisimmät pikatesteissä</h2>
+      <div id="quick-bar"></div>
+      <p class="small" id="quick-note"></p>
+    </div>
   </section>
 
   <section class="card weeks" aria-labelledby="weeks-title">
@@ -86,17 +98,6 @@
     <h2 class="card-title" id="map-title">&nbsp;</h2>
     <fieldset class="layers" id="layers"><legend class="vh" data-t="map">Kartta</legend></fieldset>
     <div class="map" id="map" role="group" aria-labelledby="map-title"></div>
-  </section>
-
-  <section class="card season" id="season" aria-labelledby="season-title" hidden>
-    <h2 class="card-title" id="season-title" data-t="season">Myös liikkeellä</h2>
-    <div class="season-list" id="season-list"></div>
-  </section>
-
-  <section class="card quick" id="quick" aria-labelledby="quick-title" hidden>
-    <h2 class="card-title" id="quick-title" data-t="quick">Yleisimmät pikatesteissä</h2>
-    <p class="small" data-t="quickNote">Osuus positiivisista testeistä, koko Suomi</p>
-    <div id="quick-bar"></div>
   </section>
 
 </main>

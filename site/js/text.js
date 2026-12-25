@@ -24,29 +24,32 @@
       byArea: function (name) { return name + ' alueittain'; },
       tap: 'Napauta aluetta', south: 'Uusimaa suurennettuna',
       season: 'Myös liikkeellä',
-      quick: 'Yleisimmät pikatesteissä', quickNote: 'Osuus positiivisista testeistä, koko Suomi',
+      quick: 'Yleisimmät pikatesteissä', quickNote: function (told) { return 'Osuus positiivisista testeistä' + (told ? '' : ', arvio, koko Suomi'); },
       helps: 'Mikä auttaa',
       diseases: 'Taudit nyt',
 
       levels: ['Rauhallista', 'Vähän', 'Kohtalaisesti', 'Paljon', 'Harvinaisen paljon'],
       fog: 'Ei mittaustietoa', noData: 'Ei tietoa',
-      dirs: { '2': 'nousee nopeasti', '1': 'nousee', '0': 'ennallaan', '-1': 'laskee', '-2': 'laskee nopeasti' },
+      dirs: { '2': 'nousee nopeasti', '1': 'nousee', '0': 'ennallaan', '-1': 'laskee', '-2': 'laskee nopeasti' }, fast: 'nopeasti',
       /* in the past tense, so that it is not read as a forecast */
       changes: {
         '2': 'vähintään kaksinkertaistunut kahdessa viikossa', '1': 'noussut kahdessa viikossa', '0': 'ei selvää muutosta kahdessa viikossa',
         '-1': 'laskenut kahdessa viikossa', '-2': 'vähintään puolittunut kahdessa viikossa'
       },
-      whole: 'koko Suomi', notOwn: 'Ei omaa tuoretta mittausta',
+      whole: 'koko Suomi', notOwn: 'Ei omaa mittausta',
       across: function (name) { return name + ' koko Suomessa'; },
 
       ill: function (range) { return [range + NB + '/' + NB + '20', 'ihmisellä on hengitystieinfektio']; },
-      illness: function (whole) { return 'Influenssa, korona, flunssa tai muu. ' + (whole ? 'Arvio koko Suomesta.' : 'Arvio.'); },
-      against: function (when) { return when + ' verrattuna kunkin taudin aiempiin viikkoihin'; },
+      /* the usual number is that of rules.ill_of_20 with a season factor of 1 */
+      illness: function (area) { return 'Influenssa, korona, flunssa tai muu. Tavallisesti 1\u20132. Arvio, ' + (area || 'koko Suomi') + '.'; },
+      against: function (when) { return when + '. Kutakin tautia verrataan sen omiin aiempiin viikkoihin koko maassa.'; },
 
       calmer: function (n) { return n + NB + (n === 1 ? 'viikko sadasta on ollut tätä rauhallisempi' : 'viikkoa sadasta on ollut tätä rauhallisempia'); },
       least: 'Nyt yhtä vähän kuin hiljaisimpina viikkoina',
       record: function (year) { return 'Enemmän kuin kertaakaan vuoden ' + year + ' alun jälkeen'; },
-      compared: function (year, area) { return 'Vertailussa ' + (area ? 'koko maan ' : '') + 'viikot vuodesta ' + year; },
+      compared: function (year, area) { return 'Vertailussa ' + (area ? 'koko maan ' : '') + 'viikot vuodesta ' + year + '.'; },
+      /* by what T.leftOut says of the disease */
+      among: { nothing: 'Kesät ovat mukana.', pandemic: 'Kesät ovat mukana, korona-aika ei.', covidYears: 'Kesät ovat mukana, aiemmat koronavuodet eivät.' },
       covidYears: 'Aiemmat koronavuodet eivät ole mukana.',
       few: 'Vain muutamia tapauksia', none: 'Ei tapauksia kahteen viikkoon',
       unknown: 'Mittaukset eivät riitä tason arvioimiseen',
@@ -58,10 +61,21 @@
       visits: function (n) { return (n === 1 ? 'flunssakäynti' : 'flunssakäyntiä') + ' terveysasemilla'; },
       inWeek: function (n) { return 'viikolla' + NB + n; },
 
-      chartCases: 'Todettuja tapauksia viikossa /' + NB + '100' + NB + '000' + NB + 'asukasta, 2' + NB + 'viikon' + NB + 'keskiarvo',
-      chartVisits: 'Flunssakäyntejä terveysasemilla viikossa /' + NB + '100' + NB + '000' + NB + 'asukasta, 2' + NB + 'viikon' + NB + 'keskiarvo',
-      chartRna: 'Koronavirusta jätevedessä, 2' + NB + 'näytteen' + NB + 'keskiarvo',
-      thisSeason: 'Tämä kausi', earlier: 'Aiemmat kaudet',
+      /* the short title of the chart, after the name of the place, and the long one with the unit, where the figures are */
+      chartCases: {
+        title: 'todetut tapaukset, 2' + NB + 'viikon' + NB + 'keskiarvo',
+        unit: 'Todettuja tapauksia viikossa /' + NB + '100' + NB + '000' + NB + 'asukasta, 2' + NB + 'viikon' + NB + 'keskiarvo'
+      },
+      chartVisits: {
+        title: 'flunssakäynnit terveysasemilla, 2' + NB + 'viikon' + NB + 'keskiarvo',
+        unit: 'Flunssakäyntejä terveysasemilla viikossa /' + NB + '100' + NB + '000' + NB + 'asukasta, 2' + NB + 'viikon' + NB + 'keskiarvo'
+      },
+      /* THL: "miljoonaa RNA-kopiota / 1000 henkilöä / vrk" */
+      chartRna: {
+        title: 'koronavirus jätevedessä, 2' + NB + 'näytteen' + NB + 'keskiarvo',
+        unit: 'Koronavirusta jätevedessä, miljoonaa RNA-kopiota /' + NB + '1' + NB + '000' + NB + 'henkilöä /' + NB + 'vrk, 2' + NB + 'näytteen' + NB + 'keskiarvo'
+      },
+      thisSeason: 'Tämä kausi', earlier: 'Aiemmat kaudet', highest: 'korkein',
       table: 'Luvut taulukkona', weekHead: 'Viikko', mondayHead: 'Ma',
       chartFailed: 'Kaaviota ei saatu ladattua.',
 
@@ -71,7 +85,8 @@
       visitsSource: 'THL, terveysasemakäynnit',
       wastewater: 'THL, jätevesiseuranta',
       maripoc: 'ArcDia, MariPOC-pikatestit',
-      old: function (list) { return 'Yli 10 päivää vanhaa tietoa: ' + list; },
+      newest: function (date) { return ', uusin tieto' + NB + date; },
+      old: function (list) { return 'Vanhaa tietoa: ' + list; },
       oldNames: { register: 'tartuntatautirekisteri', visits: 'terveysasemakäynnit', wastewater: 'jätevesi', maripoc: 'pikatestit' },
       loading: 'Haetaan tietoja…',
       failed: 'Tietoja ei saatu ladattua.',
@@ -102,28 +117,32 @@
       byArea: function (name) { return name + ' by area'; },
       tap: 'Tap an area', south: 'Uusimaa enlarged',
       season: 'Also around now',
-      quick: 'Most common in quick tests', quickNote: 'Share of positive tests, all of Finland',
+      quick: 'Most common in quick tests', quickNote: function (told) { return 'Share of positive tests' + (told ? '' : ', an estimate, all of Finland'); },
       helps: 'What helps',
       diseases: 'Diseases now',
 
       levels: ['Calm', 'Low', 'Moderate', 'High', 'Unusually high'],
       fog: 'Not measured', noData: 'No data',
-      dirs: { '2': 'rising fast', '1': 'rising', '0': 'steady', '-1': 'falling', '-2': 'falling fast' },
+      dirs: { '2': 'rising fast', '1': 'rising', '0': 'steady', '-1': 'falling', '-2': 'falling fast' }, fast: 'fast',
       changes: {
         '2': 'at least doubled in two weeks', '1': 'up in two weeks', '0': 'no clear change in two weeks',
         '-1': 'down in two weeks', '-2': 'at least halved in two weeks'
       },
-      whole: 'all Finland', notOwn: 'No recent measurement of its own',
+      whole: 'all Finland', notOwn: 'No measurement of its own',
       across: function (name) { return name + ' across Finland'; },
 
       ill: function (range) { return [range + NB + 'in' + NB + '20', 'people have a respiratory infection']; },
-      illness: function (whole) { return 'Flu, covid, a cold or something else. ' + (whole ? 'An estimate for all of Finland.' : 'An estimate.'); },
-      against: function (when) { return when + ' compared with each disease\'s own earlier weeks'; },
+      illness: function (area) { return 'Flu, covid, a cold or something else. Usually 1\u20132. An estimate for ' + (area || 'all of Finland') + '.'; },
+      against: function (when) { return when + '. Each disease is compared with its own earlier weeks in all of Finland.'; },
 
       calmer: function (n) { return n + ' of 100' + NB + 'weeks ' + (n === 1 ? 'has' : 'have') + ' been calmer than this'; },
       least: 'As little now as in the quietest weeks',
       record: function (year) { return 'More than at any time since the start of ' + year; },
-      compared: function (year, area) { return 'Compared with the weeks ' + (area ? 'of all Finland ' : '') + 'since ' + year; },
+      compared: function (year, area) { return 'Compared with the weeks ' + (area ? 'of all Finland ' : '') + 'since ' + year + '.'; },
+      among: {
+        nothing: 'Summers are included.', pandemic: 'Summers are included, the pandemic weeks are not.',
+        covidYears: 'Summers are included, the earlier covid years are not.'
+      },
       covidYears: 'The earlier covid years are not included.',
       few: 'Only a few cases', none: 'No cases in two weeks',
       unknown: 'Not enough measurements to give a level',
@@ -135,10 +154,19 @@
       visits: function (n) { return n === 1 ? 'visit to a health centre for a cold' : 'visits to health centres for colds'; },
       inWeek: function (n) { return 'in week' + NB + n; },
 
-      chartCases: 'Confirmed cases a week per' + NB + '100' + NB + '000' + NB + 'people, two-week' + NB + 'average',
-      chartVisits: 'Visits to health centres for colds a week per' + NB + '100' + NB + '000' + NB + 'people, two-week' + NB + 'average',
-      chartRna: 'Covid virus in wastewater, average of' + NB + 'two' + NB + 'samples',
-      thisSeason: 'This season', earlier: 'Earlier seasons',
+      chartCases: {
+        title: 'confirmed cases, two-week' + NB + 'average',
+        unit: 'Confirmed cases a week per' + NB + '100' + NB + '000' + NB + 'people, two-week' + NB + 'average'
+      },
+      chartVisits: {
+        title: 'visits to health centres for colds, two-week' + NB + 'average',
+        unit: 'Visits to health centres for colds a week per' + NB + '100' + NB + '000' + NB + 'people, two-week' + NB + 'average'
+      },
+      chartRna: {
+        title: 'covid virus in wastewater, average of' + NB + 'two' + NB + 'samples',
+        unit: 'Covid virus in wastewater, millions of RNA copies per' + NB + '1' + NB + '000' + NB + 'people a' + NB + 'day, average of' + NB + 'two' + NB + 'samples'
+      },
+      thisSeason: 'This season', earlier: 'Earlier seasons', highest: 'highest',
       table: 'The numbers as a table', weekHead: 'Week', mondayHead: 'Mon',
       chartFailed: 'The chart could not be loaded.',
 
@@ -148,7 +176,8 @@
       visitsSource: 'THL, visits to health centres',
       wastewater: 'THL, wastewater surveillance',
       maripoc: 'ArcDia, MariPOC quick tests',
-      old: function (list) { return 'More than 10 days old: ' + list; },
+      newest: function (date) { return ', latest data' + NB + date; },
+      old: function (list) { return 'Old data: ' + list; },
       oldNames: { register: 'Infectious Diseases Register', visits: 'visits to health centres', wastewater: 'wastewater', maripoc: 'quick tests' },
       loading: 'Loading…',
       failed: 'The data could not be loaded.',
@@ -199,6 +228,8 @@
   /* The first year of the weeks that the level is compared with (DESIGN.md, "The reference"). */
   T.since = { covid: 2025, colds: 2023 };
   T.sinceDefault = 2018;
+  /* What is left out of them: the pandemic, for the diseases that its measures held down, or the earlier covid years. */
+  T.leftOut = { flu: 'pandemic', rsv: 'pandemic', norovirus: 'pandemic', pertussis: 'pandemic', covid: 'covidYears' };
 
   /* Numbers: Finnish 1 411 and 25,0 - English 1 411 and 25.0. */
   T.number = function (value, lang, decimals) {

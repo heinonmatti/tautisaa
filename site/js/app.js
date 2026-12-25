@@ -12,7 +12,9 @@
   var BROWSER_BAR = ['#4daef2', '#a3bfd6', '#4b5f73', '#2b3a4f', '#0b1120'];
   var EDGES = [50, 75, 90, 97];                             /* the lower edges of levels 1 to 4, in weeks of a hundred */
   var OWN_EDGES = { flu: [50, 65, 80, 97] };
-  var OLD_DAYS = 10;
+  /* From how old on a source is named as old. The newest sample of wastewater is often 11 to 14 days old when the next
+     report comes, so its limit is later. */
+  var OLD_DAYS = 10, OLD_SAMPLE_DAYS = 14;
   var TOO_OLD_DAYS = 14;                                    /* data older than this are no weather of today */
   var PATIENCE = 20000;                                     /* milliseconds that a file is waited for */
   var SINGLE_CASES = 10;                                    /* an area whose highest week has fewer cases gets the national chart */
@@ -44,12 +46,13 @@
     return image;
   }
 
-  /* An arrow, or for no change the word: an arrow to the side was taken for "open this". A dash when there is
-     nothing recent to compare with. */
+  /* An arrow, or for no change the word: an arrow to the side was taken for "open this". The double arrow has the
+     word "fast" with it, because two heads alone say little. A dash when there is nothing recent to compare with. */
   function way(direction) {
     var box = make('span', 'way');
     if (direction === 0) { box.textContent = words().dirs[0]; } else {
       box.appendChild(known(direction) ? T.icon('dir' + direction) : T.icon('none', null, 'no-way'));
+      if (Math.abs(direction) === 2) { box.appendChild(make('span', 'fast', words().fast)); }
     }
     return box;
   }
@@ -63,14 +66,6 @@
 
   /* The one sign for everything that opens. */
   function opensSign() { return T.icon('chevron', null, 'opens'); }
-
-  /* Five steps, filled up to the level, so that the level never hangs on the picture alone. */
-  function steps(level) {
-    var bar = make('span', 'scale');
-    bar.setAttribute('aria-hidden', 'true');
-    for (var i = 0; i < 5; i++) { bar.appendChild(make('i', i <= level ? 'on' : '')); }
-    return bar;
-  }
 
   /* "Influenssa: kohtalaisesti, nousee nopeasti"; a figure for the whole country: "Korona, koko Suomi: paljon, nousee" */
   function describe(name, level, direction, borrowed) {
@@ -253,13 +248,12 @@
     seen.appendChild(document.createTextNode(levelWord(level)));
     word.appendChild(seen);
 
-    paintPeople(now.ill20);
     paintTiles(now);
     paintDates(now);
+    paintSeason();
+    paintIll(now.ill20);
     paintStrip(now.overall.weeks || []);
     if (map) { paintMap(); }
-    paintSeason();
-    paintQuick();
     paintFoot();
   }
 
@@ -281,11 +275,22 @@
     if (!name.nextElementSibling.classList.contains('line')) { name.after(T.icon('chevron')); }
   }
 
-  /* How many of 20 people have any respiratory infection. A card of its own: under the name of a disease the row
-     was taken for people with that disease. */
+  /* How many of 20 people have any respiratory infection, and with what. A card of its own: under the name of a
+     disease the row was taken for people with that disease. It holds whichever of its two pieces has data. */
+  function paintIll(ill) {
+    paintPeople(ill);
+    paintQuick();
+    var card = $('people-card'), first = $('ill').hidden ? 'quick' : 'people';
+    card.hidden = $('ill').hidden && $('quick').hidden;
+    card.setAttribute('aria-labelledby', first + '-title');
+  }
+
+  /* The estimate is for the whole country, chosen or standing in for an area. */
+  function ofAll(ill) { return ill.from === 'fi' || state.place === 'fi'; }
+
   function paintPeople(ill) {
     var row = $('people'), title = $('people-title'), w = words();
-    $('people-card').hidden = !ill;
+    $('ill').hidden = !ill;
     if (!ill) { return; }
     var low = Math.round(ill.low), high = Math.max(Math.round(ill.high), 1);
     var said = w.ill(low === high ? String(high) : low + '\u2013' + high);
@@ -296,7 +301,7 @@
     for (var i = 0; i < 20; i++) {
       row.appendChild(T.icon('person', null, i < low ? 'ill' : i < high ? 'maybe' : 'well'));
     }
-    $('people-text').textContent = w.illness(ill.from === 'fi' && state.place !== 'fi');
+    $('people-text').textContent = w.illness(ofAll(ill) ? '' : placeName(state.place));
   }
 
   function paintTiles(now) {
@@ -316,7 +321,7 @@
       tile.appendChild(make('span', 'tile-name', words()[name]));
       if (borrowed) { tile.appendChild(make('span', 'whole', words().whole)); }
       if (known(t.level)) {
-        tile.appendChild(steps(t.level));
+        tile.appendChild(make('span', 'tile-level', levelWord(t.level)));
         tile.appendChild(way(t.dir));
       } else {
         tile.appendChild(make('span', 'no-data', words().noData));
@@ -348,7 +353,8 @@
     var today = new Date();
     var midnight = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
     var old = Object.keys(words().oldNames).filter(function (name) {
-      return data.updated && data.updated[name] && (midnight - T.day(data.updated[name])) / 864e5 > OLD_DAYS;
+      return data.updated && data.updated[name] &&
+        (midnight - T.day(data.updated[name])) / 864e5 > (name === 'wastewater' ? OLD_SAMPLE_DAYS : OLD_DAYS);
     }).map(function (name) { return words().oldNames[name] + ' (' + T.date(T.day(data.updated[name]), state.lang) + ')'; });
     var note = $('old');
     note.textContent = '';
@@ -359,11 +365,18 @@
     }
   }
 
+  /* The level of a disease in a week of the strip. It stands until its next one, as it does in the icon of the week,
+     for a source may be a week behind; but not for more than three weeks, the longest holiday of the health centres. */
+  function levelIn(tile, week) {
+    var last = (tile.weeks || []).filter(function (one) { return one.week <= week; }).pop();
+    return last && T.weekOf(week).from - T.weekOf(last.week).from <= 21 * 864e5 ? last.level : null;
+  }
+
   /* What a week of the strip answers: its dates, and the worst diseases with their level. */
   function tellWeek(entry) {
     var now = data.now[state.place], week = T.weekOf(entry.week), level = levelWord(entry.level);
-    var names = entry.level ? nameAll(state.place, TILES.filter(function (name) {
-      return (now[name].weeks || []).some(function (one) { return one.week === entry.week && one.level === entry.level; });
+    var names = known(entry.level) ? nameAll(state.place, TILES.filter(function (name) {
+      return levelIn(now[name], entry.week) === entry.level;
     })) : [];
     return {
       dates: T.dates(week.from, week.to, state.lang),
@@ -371,19 +384,19 @@
     };
   }
 
-  /* The chosen week and the line about it. The Tab key stops at the strip once. */
+  /* The chosen week and the line about it. Until another is tapped it is the present one, so that the line stands
+     there at once and shows what a tap gives. The Tab key stops at the strip once. */
   function paintWeek() {
-    var line = $('strip-week'), chosen = null, buttons = Array.prototype.slice.call($('strip').querySelectorAll('button'));
+    var line = $('strip-week'), buttons = Array.prototype.slice.call($('strip').querySelectorAll('button'));
+    var chosen = buttons.filter(function (button) { return button.dataset.week === state.week; })[0] || buttons[buttons.length - 1];
     buttons.forEach(function (button) {
-      var on = button.dataset.week === state.week;
-      button.setAttribute('aria-pressed', String(on));
-      if (on) { chosen = button; }
+      button.setAttribute('aria-pressed', String(button === chosen));
+      button.tabIndex = button === chosen ? 0 : -1;
     });
-    buttons.forEach(function (button, i) { button.tabIndex = button === chosen || (!chosen && i === buttons.length - 1) ? 0 : -1; });
     line.hidden = !chosen;
     line.textContent = '';
     if (!chosen) { return; }
-    var said = tellWeek(data.now[state.place].overall.weeks.filter(function (one) { return one.week === state.week; })[0]);
+    var said = tellWeek(data.now[state.place].overall.weeks.filter(function (one) { return one.week === chosen.dataset.week; })[0]);
     line.appendChild(make('b', null, said.dates));
     line.appendChild(document.createTextNode(' ' + said.text));
   }
@@ -391,7 +404,7 @@
   function onStripClick(event) {
     var button = event.target.closest('button');
     if (!button) { return; }
-    state.week = state.week === button.dataset.week ? null : button.dataset.week;
+    state.week = button.dataset.week;
     paintWeek();
   }
 
@@ -565,9 +578,10 @@
     paintBubble();
   }
 
-  /* The answer to a tap, in a bubble beside the tapped icon: the area, its level and direction. */
+  /* The answer to a tap, in a bubble beside the tapped icon: the area, the disease with its level, and the arrow with
+     its words. The disease is named here, because the title of the map has scrolled away by then. */
   function paintBubble() {
-    var bubble = $('map').querySelector('.bubble'), w = words(), t = data.now[state.place][state.layer];
+    var bubble = $('map').querySelector('.bubble'), w = words(), name = w[state.layer], t = data.now[state.place][state.layer];
     bubble.hidden = state.place === 'fi';
     $('map').querySelector('.hint').hidden = !bubble.hidden;
     if (bubble.hidden) { return; }
@@ -576,7 +590,12 @@
     bubble.textContent = '';
     bubble.appendChild(make('b', null, placeName(state.place)));
     if (borrowed) { bubble.appendChild(make('span', null, w.notOwn)); }
-    bubble.appendChild(levelLine('span', 'level', borrowed ? upper(w.whole) + ': ' + lower(levelWord(t.level)) : levelWord(t.level), t.dir));
+    bubble.appendChild(make('span', 'level', (borrowed ? w.across(name) : name) + ': ' + lower(levelWord(t.level))));
+    if (known(t.dir)) {
+      var change = bubble.appendChild(make('span'));
+      if (t.dir) { change.appendChild(T.icon('dir' + t.dir)); }
+      change.appendChild(document.createTextNode(w.dirs[t.dir]));
+    }
     bubble.appendChild(make('i', 'tail'));
     placeBubble();
   }
@@ -596,7 +615,8 @@
       var r = one.getBoundingClientRect(), pin = one.classList.contains('pin');
       if (pin) { half = Math.max(half, r.width / 2); }
       if (!pin || one.dataset.place !== state.place) {
-        inTheWay.push({ left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top, weight: pin ? 3 : 1 });
+        /* the title of the enlarged south goes as a whole when a part of it would be covered */
+        inTheWay.push({ left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top, weight: pin ? 3 : 1, whole: one.classList.contains('south-title') });
       }
     });
     var gap = (half || 20) + 11, best = null;
@@ -604,7 +624,7 @@
       if (left < room.left - 0.5 || left > room.right + 0.5 || top < room.top || top > room.bottom) { return; }
       inTheWay.forEach(function (r) {
         var over = Math.max(0, Math.min(r.right, left + wide) - Math.max(r.left, left)) * Math.max(0, Math.min(r.bottom, top + high) - Math.max(r.top, top));
-        cost += r.weight * over / ((r.right - r.left) * (r.bottom - r.top) || 1);
+        cost += r.weight * (r.whole ? +(over > 0) : over / ((r.right - r.left) * (r.bottom - r.top) || 1));
       });
       if (!best || cost < best.cost) { best = { left: left, top: top, cost: cost }; }
     }
@@ -747,7 +767,7 @@
       if (found.borrowed) { text.appendChild(make('span', 'whole', words().whole)); }
       if (known(t.level)) {
         var level = make('span', 'season-level');
-        level.appendChild(steps(t.level));
+        level.appendChild(make('span', null, levelWord(t.level) + (t.dir === 0 ? ',' : '')));
         level.appendChild(way(t.dir));
         text.appendChild(level);
       } else {
@@ -797,6 +817,8 @@
     });
     box.appendChild(bar);
     box.appendChild(key);
+    var ill = data.now[state.place].ill20;
+    $('quick-note').textContent = words().quickNote(!!ill && ofAll(ill));       /* the line of the people has told the place */
   }
 
   function paintFoot() {
@@ -804,11 +826,12 @@
     foot.textContent = '';
     foot.hidden = false;
     var list = make('ul');
-    list.appendChild(make('li')).appendChild(make('b', null, w.sources + ':'));        /* or THL is taken for the maker of the page */
-    ['lab', 'visits', 'wastewater', 'maripoc'].forEach(function (key) {
-      var source = T.sources[key];
-      if (data.updated && data.updated[source.updated]) { list.appendChild(make('li', null, w[source.name])); }
-    });
+    /* only who they are: each sheet names its own source in full, with a link */
+    var who = ['lab', 'visits', 'wastewater', 'maripoc'].filter(function (key) { return data.updated && data.updated[T.sources[key].updated]; })
+      .map(function (key) { return w[T.sources[key].name].split(',')[0]; });
+    var from = list.appendChild(make('li'));
+    from.appendChild(make('b', null, w.sources + ':'));                                /* or THL is taken for the maker of the page */
+    from.appendChild(document.createTextNode(' ' + who.filter(function (name, i) { return who.indexOf(name) === i; }).join(', ')));
     list.appendChild(make('li', null, w.symbols));
     list.appendChild(make('li', null, w.updated(T.date(T.day(data.generated), state.lang))));
     foot.appendChild(list);
@@ -818,17 +841,18 @@
 
   /* What the level rests on, and in a second line which weeks it is compared with. */
   function sentence(name, t, national) {
-    var w = words(), year = T.since[name] || T.sinceDefault, covid = name === 'covid' ? w.covidYears : '';
+    var w = words(), year = T.since[name] || T.sinceDefault;
     if (!known(t.level)) { return [w.unknown]; }
     /* with a handful of cases the level is held down, and a share of weeks would say more than the data do */
     var counted = name !== 'covid' && name !== 'colds';
     var held = (OWN_EDGES[name] || EDGES).filter(function (edge) { return t.pct >= edge; }).length > t.level && !(t.cases >= 10);
     if (counted && t.cases === 0 && t.pct === 0) { return [w.none]; }
     if (counted && (held || (known(t.cases) && t.cases < 3))) { return [w.few]; }
-    /* An area is compared with the weeks of the whole country, so a record there need not be the highest in its own chart. */
-    if (t.record && national) { return [w.record(year), covid]; }
+    /* An area is compared with the weeks of the whole country, so a record there need not be the highest in its own chart.
+       A record counts the weeks of the pandemic too. */
+    if (t.record && national) { return [w.record(year), name === 'covid' ? w.covidYears : '']; }
     var weeks = Math.min(99, Math.floor(t.pct));
-    return [weeks > 0 ? w.calmer(weeks) : w.least, w.compared(year, !national) + (covid ? '. ' + covid : '')];
+    return [weeks > 0 ? w.calmer(weeks) : w.least, w.compared(year, !national) + ' ' + w.among[T.leftOut[name] || 'nothing']];
   }
 
   function openSheet(name, from) {
@@ -893,11 +917,13 @@
       var own = found.borrowed || onlySingleCases(places[state.place], basis) ? null : places[state.place];
       var seasons = own || places.fi;
       if (!seasons) { return; }
-      if (!own && !national) { chart.appendChild(make('p', 'chart-whole', upper(w.whole))); }
-      var title2 = { lab: w.chartCases, visits: w.chartVisits, wastewater: w.chartRna }[basis];
+      /* a chart of the country in the sheet of an area has its own heading; otherwise the title begins with the place */
+      var headed = !own && !national, named = { lab: w.chartCases, visits: w.chartVisits, wastewater: w.chartRna }[basis];
+      if (headed) { chart.appendChild(make('p', 'chart-whole', upper(w.whole))); }
       var drawn = own ? t : tile ? data.now.fi[name] : data.season.fi[name];         /* whose line it is, and so whose steps */
       T.chart(chart, seasons, {
-        lang: state.lang, title: title2, edges: drawn.edges, fog: !known(drawn.level),
+        lang: state.lang, title: headed ? upper(named.title) : (national ? upper(w.whole) : placeName(state.place)) + ': ' + named.title,
+        unit: named.unit, edges: drawn.edges, level: drawn.level, now: symbolFile(drawn.level),
         symbols: SYMBOLS.map(function (one, level) { return symbolFile(level, true); })
       });
     }).catch(function () {
@@ -953,7 +979,7 @@
     var line = make('p', 'source');
     var source = T.sources[basis];
     var updated = data.updated && data.updated[source.updated];
-    line.appendChild(outside(source[state.lang], words()[source.name] + (updated ? ' ' + T.date(T.day(updated), state.lang) : '')));
+    line.appendChild(outside(source[state.lang], words()[source.name] + (updated ? words().newest(T.date(T.day(updated), state.lang)) : '')));
     return line;
   }
 

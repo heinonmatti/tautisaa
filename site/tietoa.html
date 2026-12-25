@@ -35,12 +35,11 @@
 
 <article data-only="fi" lang="fi">
   <h1>Tietoa</h1>
-  <p class="lead">Tautisää näyttää Suomen tautitilanteen samaan tapaan kuin sääsivu näyttää sään. Mitä synkempi taivas, sitä enemmän tautia on tavalliseen verrattuna.</p>
-  <p>Näet tilanteen nyt, sen suunnan ja viime viikot. Ennustetta ei ole.</p>
-  <p>Tämä on luonnos: ulkoasu ja sanat voivat vielä muuttua. Luvut tulevat alla nimetyistä lähteistä, suurin osa THL:ltä. Sivu ei ole THL:n eikä minkään muun viranomaisen palvelu.</p>
+  <p class="lead">Tautisää näyttää Suomen tautitilanteen samaan tapaan kuin sääsivu näyttää sään. Mitä synkempi taivas, sitä enemmän tautia on tavalliseen verrattuna. Ennustetta ei ole.</p>
+  <p>Tämä on luonnos: ulkoasu ja sanat voivat vielä muuttua. Luvut tulevat pääosin THL:ltä, mutta sivu ei ole THL:n eikä muun viranomaisen palvelu.</p>
 
   <h2>Mitä kuvat tarkoittavat</h2>
-  <p>Jokaista tautia verrataan sen omiin aiempiin viikkoihin. Mukana ovat kaikki vuodenajat.</p>
+  <p>Kutakin tautia verrataan sen omiin aiempiin viikkoihin koko maassa. Useimpien tautien vertailu alkaa vuodesta 2018, ja kesät ovat mukana.</p>
   <table class="levels">
     <caption>Kuinka moni viikko sadasta on ollut nykyistä rauhallisempi</caption>
     <thead><tr><td></td><th scope="col">Muut taudit</th><th scope="col">Influenssa</th></tr></thead>
@@ -50,100 +49,83 @@
       <tr><th scope="row"><span class="disc s2"><img src="icons/dark/46.svg" alt="Sade" width="100" height="100"></span>Kohtalaisesti</th><td>75–89</td><td>65–79</td></tr>
       <tr><th scope="row"><span class="disc s3"><img src="icons/dark/10.svg" alt="Rankkasade" width="100" height="100"></span>Paljon</th><td>90–96</td><td>80–96</td></tr>
       <tr><th scope="row"><span class="disc s4"><img src="icons/dark/11.svg" alt="Ukkonen" width="100" height="100"></span>Harvinaisen paljon</th><td>97–100</td><td>97–100</td></tr>
+      <tr><td colspan="3">Korona saa ukkosen vain, kun sen luku on korkein vuoden 2025 alun jälkeen.</td></tr>
       <tr><th scope="row"><span class="disc sf"><img src="icons/15.svg" alt="Sumu" width="100" height="100"></span>Ei mittaustietoa</th><td colspan="2">liian vähän tuoreita mittauksia</td></tr>
     </tbody>
   </table>
-  <p>Esimerkki influenssasta: 82 viikkoa sadasta eli 82 prosenttia aiemmista viikoista on ollut nykyistä rauhallisempia. Silloin influenssaa on paljon. Muissa taudeissa 82 tarkoittaa ”kohtalaisesti”.</p>
+  <p>Influenssalla on omat rajat, jotta sen tasot vastaavat suunnilleen <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL:n influenssatasoja</a> (pdf). Pieni lasku rajan alle ei vielä vaihda kuvaa.</p>
   <p>Taso kertoo, kuinka poikkeuksellinen tilanne on juuri sille taudille. Siksi harvinainenkin tauti voi saada ukkosen ja yleinen auringon.</p>
-  <p>Influenssan rajat on valittu niin, että tasot vastaavat suunnilleen <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL:n omia influenssatasoja</a> (pdf).</p>
-  <p>Samat viisi tasoa näkyvät myös viitenä viivana taudin nimen alla ja vaaleina raitoina taudin kaaviossa.</p>
-
-  <h2>Etusivun osat</h2>
-  <ul>
-    <li><b>Iso kuva</b> näyttää sen neljästä taudista, jonka taso on korkein: influenssan, koronan, RSV:n tai flunssan. Taudin nimi on tason yläpuolella, kun tilanne ei ole rauhallinen.</li>
-    <li><b>Kunkin viikon pahin tauti:</b> yksi kuva on yksi viikko. Se näyttää samoista neljästä taudista pahimman. Tauteja ei lasketa yhteen.</li>
-    <li><b>Myös liikkeellä:</b> norovirus, borrelioosi, puutiaisaivotulehdus, myyräkuume tai hinkuyskä, kun sitä on koko maassa tavallista enemmän. Omalla alueellasi sitä voi silti olla vähän. Punkkien levittämät taudit näkyvät vain huhtikuun lopusta marraskuun alkuun.</li>
-    <li><b>Yleisimmät pikatesteissä:</b> mitä viruksia ArcDian MariPOC-testit löysivät uusimmalla viikolla koko Suomessa. ”Muut” ovat adenovirus, metapneumovirus, parainfluenssa ja tavallista flunssaa aiheuttava koronavirus OC43. Osuudet on arvioitu kaaviosta, jossa ei ole lukuja.</li>
-  </ul>
 
   <h2>Nuolet</h2>
   <p>Nuoli vertaa tilannetta kahden viikon takaiseen:</p>
   <ul class="arrow-list" data-arrows="fi">
-    <li data-dir="2">vähintään kaksinkertaistunut</li>
+    <li data-dir="2">nopeasti: vähintään kaksinkertaistunut</li>
     <li data-dir="1">noussut vähintään neljänneksen</li>
     <li data-dir="-1">laskenut vähintään viidenneksen</li>
-    <li data-dir="-2">vähintään puolittunut</li>
+    <li data-dir="-2">nopeasti: vähintään puolittunut</li>
   </ul>
-  <p>Kun selvää muutosta ei ole, nuolen tilalla lukee ”ennallaan”. Niin lukee myös silloin, kun tapauksia on liian vähän suunnan arvioimiseen.</p>
+  <p>Nuolen tilalla lukee ”ennallaan”, kun selvää muutosta ei ole tai tapauksia on liian vähän.</p>
+
+  <h2>Etusivun osat</h2>
+  <ul>
+    <li><b>Iso kuva</b> näyttää sen neljästä taudista, jonka taso on korkein: influenssan, koronan, RSV:n tai flunssan.</li>
+    <li><b>Myös liikkeellä:</b> norovirus, borrelioosi, puutiaisaivotulehdus, myyräkuume tai hinkuyskä, kun sitä on koko maassa tavallista enemmän.</li>
+    <li><b>Kunkin viikon pahin tauti</b> näyttää saman kuin iso kuva, viikko viikolta. Tauteja ei lasketa yhteen.</li>
+  </ul>
 
   <h2>Kuinka moni sairastaa nyt</h2>
-  <p>”<span class="range">1–3 / 20</span> ihmisellä” on arvio. Se lasketaan näin:</p>
+  <p>Arvio, esimerkiksi ”<span class="range">1–3 / 20</span> ihmisellä”, lasketaan näin:</p>
   <ol>
-    <li>Oletus on, että ihmisellä on vuodessa <span class="range">2–4</span> hengitystieinfektiota ja yksi kestää <span class="range">7–10</span> päivää. Sairaspäiviä on silloin <span class="range">14–40</span> vuodessa.</li>
-    <li>Tavallisena päivänä sairaana on siis noin <span class="range">1–2</span> ihmistä 20:stä.</li>
-    <li>Arvio nousee ja laskee samassa suhteessa kuin käynnit terveysasemilla flunssan ja influenssan takia. Jos käyntejä on puolitoista kertaa niin paljon kuin kuluneen vuoden aikana keskimäärin, arvio on <span class="range">1–3</span>.</li>
+    <li>Aikuisella on vuodessa keskimäärin <span class="range">2–4</span> hengitystieinfektiota, ja yksi kestää <span class="range">7–10</span> päivää (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7112468/">Heikkinen ja Järvinen, lääkärilehti Lancet 2003</a>, englanniksi). Lapsilla niitä on enemmän.</li>
+    <li>Tavallisesti sairaana on siis noin <span class="range">1–2</span> ihmistä 20:stä.</li>
+    <li>Arvio nousee ja laskee samassa suhteessa kuin käynnit terveysasemilla flunssan ja influenssan takia.</li>
   </ol>
   <p>Rivissä täytetyt ihmiset ovat arvion pienempi luku. Kun ääriviivoin piirretyt lasketaan mukaan, saadaan suurempi luku.</p>
+  <p><b>Yleisimmät pikatesteissä:</b> suomalaisen ArcDia-yrityksen testejä tehdään potilaille vastaanotoilla ja sairaaloissa. Osuus positiivisista testeistä on arvio, koska <a href="https://www.arcdia.com/maricloud">yrityksen kaaviossa</a> ei ole lukuja. ”Muut” ovat muita hengitystieviruksia, kuten adenovirus, metapneumovirus ja parainfluenssa.</p>
+
+  <h2>Alueet</h2>
+  <p>Myös alueen lukua verrataan koko maan aiempiin viikkoihin. Luku korjataan ensin, jottei alue näyttäisi muita pahemmalta vain siksi, että siellä testataan paljon.</p>
+  <p>Koronasta on oma luku vain kahdeksalla alueella, kullakin yhdestä kaupungista: Helsinki, Joensuu, Kuopio, Oulu, Rovaniemi, Tampere, Turku ja Vaasa. Muualla näkyy koko maan luku, jonka THL laskee näistä kaupungeista, ja taudin nimen alla lukee ”koko Suomi”. Se voi määrätä myös alueen ison kuvan.</p>
 
   <h2>Mistä luvut tulevat</h2>
   <ul>
-    <li><b>Influenssa, RSV ja ”Myös liikkeellä”:</b> laboratoriossa todetut tapaukset, jotka on ilmoitettu THL:lle.</li>
-    <li><b>Korona:</b> viruksen määrä jätevedessä, koska koronaa testataan enää vähän. Näytteet tulevat kahdeksasta kaupungista: Helsinki, Joensuu, Kuopio, Oulu, Rovaniemi, Tampere, Turku ja Vaasa. THL laskee niistä koko maan luvun.</li>
-    <li><b>Flunssa:</b> käynnit julkisilla terveysasemilla flunssan tai muun ylähengitystieinfektion takia. Todettu influenssa ja korona eivät ole mukana. Jouluviikot 52, 53 ja 1 jätetään väliin, koska terveysasemat ovat pyhinä kiinni.</li>
+    <li><b>Influenssa, RSV ja ”Myös liikkeellä”:</b> laboratoriossa todetut tapaukset THL:n <a href="https://sampo.thl.fi/pivot/prod/fi/ttr/casesweek/fact_ttr_casesweek">tartuntatautirekisteristä</a>.</li>
+    <li><b>Korona:</b> <a href="https://www.thl.fi/episeuranta/jatevesi/jatevesiseuranta_viikkoraportti.html">viruksen määrä jätevedessä</a>, koska koronaa testataan enää vähän. Luvut on <a href="https://github.com/turvanen/jatevedet">koottu taulukoiksi</a> THL:n viikkoraporteista. Vertailu alkaa vuodesta 2025, koska mittaustapa vaihtui vuodenvaihteessa.</li>
+    <li><b>Flunssa:</b> <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">flunssakäynnit julkisilla terveysasemilla</a>, joiden luvut ovat vertailukelpoisia. Vertailu alkaa vuodesta 2023. Viikot 52–1 jätetään väliin joulunpyhien takia.</li>
   </ul>
-
-  <h2>Alueet</h2>
-  <p>Alueen lukua verrataan koko maan aiempiin viikkoihin. Ensin luku korjataan, koska alueet testaavat eri tavoin. Jos alueella löydetään tautia yleensä kaksi kertaa niin paljon asukasta kohti kuin koko maassa, sen luku puolitetaan. Kaikkia eroja se ei poista.</p>
-  <p>Koronasta on oma luku vain kahdeksalla alueella, kullakin yhdestä kaupungista. Muualla näkyy koko maan luku, ja taudin nimen alla lukee ”koko Suomi”. Se voi määrätä myös alueen ison kuvan.</p>
 
   <h2>Miltä ajalta luvut ovat</h2>
   <ul>
-    <li>Tapausten ja käyntien määrä on viimeiseltä täydeltä viikolta, jonka tulokset ovat ehtineet tulla.</li>
-    <li>Taso ja nuoli perustuvat kahden viimeisen viikon keskiarvoon, koronassa kahteen viimeiseen jätevesinäytteeseen.</li>
-    <li>Vertailu alkaa vuodesta 2018, flunssassa vuodesta 2023 ja koronassa vuodesta 2025.</li>
-    <li>Aiemmat koronavuodet eivät ole mukana, koska jäteveden mittaustapa vaihtui vuoden 2024 lopussa. Vanhoja lukuja ei voi suoraan verrata uusiin.</li>
-    <li>Koronan vertailuaika on siksi lyhyt. Korona saa ukkosen vain, kun luku on sen ajan korkein.</li>
+    <li>Tapausten ja käyntien määrä on viimeiseltä täydeltä viikolta.</li>
+    <li>Taso, nuoli ja arvio sairastavista perustuvat kahden viimeisen viikon keskiarvoon, koronassa kahteen viimeiseen mittauskertaan.</li>
     <li>Influenssan, RSV:n, noroviruksen ja hinkuyskän vertailusta puuttuu koronarajoitusten aika <span class="range">2020–2022</span>.</li>
-    <li>Taso laskee vasta, kun luku on selvästi rajan alla. Näin kuva ei vaihdu edestakaisin.</li>
   </ul>
 
   <h2>Mikä auttaa</h2>
-  <p>Kun napautat taudin kuvaa, näet neuvoja. Ne on valittu tutkimusnäytön perusteella, ja ne voivat poiketa THL:n ohjeista. Näyttö ei ole kaikista yhtä vahvaa. Samat neuvot löytyvät linkeistä, esimerkiksi THL:n, Duodecimin tai EU:n tautiviraston ECDC:n sivuilta.</p>
-  <p>Influenssan ja koronan kohdalla sivu antaa maskeista kaksi neuvoa. Kun sinulla on oireita ja joudut olemaan muiden seurassa, maski suojaa muita. Kun haluat suojata itseäsi tungoksessa, käytä FFP2-maskia eli tiivistä hengityksensuojainta. <a href="https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures">ECDC suosittelee</a> sitä tai ainakin tavallista maskia iäkkäille ja perussairaille esimerkiksi kaupoissa ja joukkoliikenteessä, kun viruksia on paljon liikkeellä.</p>
-  <p>Hengityksensuojain suojaa käyttäjäänsä selvästi paremmin kuin tavallinen suu-nenäsuojain. Suu-nenäsuojainkin suojaa käyttäjäänsä, mutta vielä paremmin se suojaa muita. Näin kertoo <a href="https://urn.fi/URN:ISBN:978-952-287-974-5">tutkimusraportti koronapandemian hallinnasta Suomessa</a> (valtioneuvoston julkaisusarja, 2026). Raportin mukaan myös pandemian aikana tehdyt satunnaistetut kokeet tukevat maskien hyötyä väestössä. Mitä tiiviimmin suojain istuu kasvoilla, sitä enemmän siitä on hyötyä.</p>
+  <p>Kun napautat taudin kuvaa, näet neuvoja. Ne on valittu tutkimusnäytön perusteella, ja ne voivat poiketa THL:n ohjeista. Näyttö ei ole kaikista yhtä vahvaa.</p>
+  <p>Kun sinulla on oireita ja joudut olemaan muiden seurassa, maski suojaa muita. Kun haluat suojata itseäsi tungoksessa, käytä FFP2-maskia eli tiivistä hengityksensuojainta. <a href="https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures">EU:n tautivirasto ECDC suosittelee</a> sitä tai ainakin tavallista maskia iäkkäille ja perussairaille esimerkiksi kaupoissa ja joukkoliikenteessä, kun viruksia on paljon liikkeellä.</p>
+  <p>Tavallinen suu-nenäsuojainkin suojaa käyttäjäänsä, mutta hengityksensuojain tekee sen selvästi paremmin. Näin kertoo <a href="https://urn.fi/URN:ISBN:978-952-287-974-5">tutkimusraportti koronapandemian hallinnasta Suomessa</a> (valtioneuvoston julkaisusarja, 2026). Sen mukaan myös pandemian aikana tehdyt satunnaistetut kokeet tukevat maskien hyötyä väestössä.</p>
   <p>Tämä on yleistä tietoa, joka ei korvaa lääkärin neuvoa.</p>
 
-  <h2>Mitä kannattaa muistaa</h2>
+  <h2>Lisenssit</h2>
   <ul>
-    <li>Kaikki sairaat eivät näy luvuissa. Moni ei käy testissä eikä lääkärissä.</li>
-    <li>Pienten alueiden luvut heittelevät. Siksi muutama tapaus ei vielä riitä korkeaan tasoon.</li>
-    <li>Sumu ei tarkoita, ettei tautia ole. Sitä ei vain ole mitattu tarpeeksi hyvin.</li>
-  </ul>
-
-  <h2>Lähteet ja lisenssit</h2>
-  <ul>
-    <li>Influenssa, RSV ja ”Myös liikkeellä”: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/ttr/casesweek/fact_ttr_casesweek">tartuntatautirekisteri</a></li>
-    <li>Flunssa ja arvio sairastavista: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">terveysasemien käynnit eli Avohilmo</a>. Pois on jätetty terveysasemat, joiden lukuja ei voi verrata vuoden takaisiin.</li>
-    <li>Korona: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/jatevesiseuranta_viikkoraportti.html">hengitystievirusten jätevesiseuranta</a>, luettu <a href="https://github.com/turvanen/jatevedet">GitHubiin kootuista THL:n taulukoista</a></li>
-    <li>Pikatestit: ArcDia International, <a href="https://www.arcdia.com/maricloud">mariCloud</a></li>
     <li>Kartan rajat: Tilastokeskus, hyvinvointialueet 2026, yksinkertaistettu</li>
-    <li>Sääsymbolit: Yr weather symbols © 2015 by Yr/NRK, <a href="https://github.com/nrkno/yr-weather-symbols">alkuperäiset tiedostot</a>. Symboleja ei ole muutettu.</li>
-    <li>Kirjasin: Albert Sans, <a href="fonts/albert-sans-LICENSE.txt">SIL Open Font License 1.1</a></li>
+    <li>Sääsymbolit: <a href="https://github.com/nrkno/yr-weather-symbols">Yr weather symbols</a> © 2015 by Yr/NRK, muuttamattomina</li>
+    <li>Kirjasin: Albert Sans, <a href="fonts/albert-sans-LICENSE.txt">lisenssi</a></li>
   </ul>
   <p>THL:n ja Tilastokeskuksen aineistojen sekä sääsymbolien lisenssi on <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Tasot, nuolet ja arviot on laskenut Tautisää, ei THL.</p>
 
   <h2>Yksityisyys</h2>
-  <p>Sivu ei käytä evästeitä eikä seuraa kävijöitä. Valitsemasi alue ja kieli jäävät muistiin omaan selaimeesi. Alue näkyy myös sivun osoitteessa, joten linkin saaja näkee saman alueen. Palvelin (GitHub) voi kirjata laitteesi IP-osoitteen ja sivun osoitteen, siis myös alueen, kuten verkossa on tavallista.</p>
+  <p>Sivu ei käytä evästeitä eikä seuraa kävijöitä. Valitsemasi alue ja kieli jäävät muistiin omaan selaimeesi. Alue näkyy myös sivun osoitteessa, joten linkin saaja näkee sen. Sivun palvelinta ylläpitää yhdysvaltalainen GitHub-yritys. Se tallentaa laitteesi IP-osoitteen ja ehkä myös valitsemasi alueen.</p>
 </article>
 
 <article data-only="en" lang="en">
   <h1>About</h1>
-  <p class="lead">Disease Weather shows the disease situation in Finland the way a weather page shows the weather. The darker the sky, the more of a disease there is compared with its usual level.</p>
-  <p>You see the situation now, its direction and the past weeks. There is no forecast.</p>
-  <p>This is a draft: the look and the words may still change. The figures come from the sources named below, most of them from THL, the Finnish Institute for Health and Welfare. The site is not a service of THL or of any other authority.</p>
+  <p class="lead">Disease Weather shows the disease situation in Finland the way a weather page shows the weather. The darker the sky, the more of a disease there is compared with its usual level. There is no forecast.</p>
+  <p>This is a draft: the look and the words may still change. Most of the figures come from THL, the Finnish Institute for Health and Welfare, but the site is not a service of THL or of any other authority.</p>
 
   <h2>What the pictures mean</h2>
-  <p>Each disease is compared with its own earlier weeks. All seasons are included.</p>
+  <p>Each disease is compared with its own earlier weeks in all of Finland. For most diseases the comparison starts in 2018, and summers are included.</p>
   <table class="levels">
     <caption>How many weeks out of 100 have been calmer than now</caption>
     <thead><tr><td></td><th scope="col">Other diseases</th><th scope="col">Flu</th></tr></thead>
@@ -153,90 +135,74 @@
       <tr><th scope="row"><span class="disc s2"><img src="icons/dark/46.svg" alt="Rain" width="100" height="100"></span>Moderate</th><td>75–89</td><td>65–79</td></tr>
       <tr><th scope="row"><span class="disc s3"><img src="icons/dark/10.svg" alt="Heavy rain" width="100" height="100"></span>High</th><td>90–96</td><td>80–96</td></tr>
       <tr><th scope="row"><span class="disc s4"><img src="icons/dark/11.svg" alt="Thunderstorm" width="100" height="100"></span>Unusually high</th><td>97–100</td><td>97–100</td></tr>
+      <tr><td colspan="3">Covid gets a thunderstorm only when its figure is the highest since the start of 2025.</td></tr>
       <tr><th scope="row"><span class="disc sf"><img src="icons/15.svg" alt="Fog" width="100" height="100"></span>Not measured</th><td colspan="2">too few recent measurements</td></tr>
     </tbody>
   </table>
-  <p>An example from flu: 82 weeks out of 100, or 82 per cent of the earlier weeks, have been calmer than now. The level of flu is then high. For the other diseases 82 means “moderate”.</p>
+  <p>Flu has limits of its own, so that its levels roughly match <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL’s flu levels</a> (pdf, in Finnish). A small drop below a limit does not change the picture yet.</p>
   <p>A level tells how unusual the situation is for that very disease. So even a rare disease can get a thunderstorm, and a common one the sun.</p>
-  <p>The limits for flu were chosen so that the levels roughly match <a href="https://www.thl.fi/episeuranta/influenssa/ili_hvakartta_fi.pdf">THL’s own flu levels</a> (pdf, in Finnish).</p>
-  <p>The same five levels also show as five dashes under the name of a disease and as pale bands in its chart.</p>
-
-  <h2>The parts of the front page</h2>
-  <ul>
-    <li><b>The main picture</b> shows whichever of four diseases is on the highest level: flu, covid, RSV or colds. The name of the disease is above the level, unless all is calm.</li>
-    <li><b>The worst disease of each week:</b> one picture is one week. It shows the worst of the same four diseases. The diseases are not added up.</li>
-    <li><b>Also around now:</b> norovirus, Lyme disease, tick-borne encephalitis, vole fever or whooping cough, when there is more of it than usual in the whole country. There may still be little of it in your own area. The diseases spread by ticks are shown only from late April to early November.</li>
-    <li><b>Most common in quick tests:</b> which viruses ArcDia’s MariPOC tests found in the latest week in all of Finland. “Others” are adenovirus, metapneumovirus, parainfluenza and the common-cold coronavirus OC43. The shares were estimated from a chart that has no numbers.</li>
-  </ul>
 
   <h2>The arrows</h2>
   <p>An arrow compares the situation with two weeks earlier:</p>
   <ul class="arrow-list" data-arrows="en">
-    <li data-dir="2">at least doubled</li>
+    <li data-dir="2">fast: at least doubled</li>
     <li data-dir="1">up by at least a quarter</li>
     <li data-dir="-1">down by at least a fifth</li>
-    <li data-dir="-2">at least halved</li>
+    <li data-dir="-2">fast: at least halved</li>
   </ul>
-  <p>When there is no clear change, the word “steady” stands in place of the arrow. It stands there also when there are too few cases to judge the direction.</p>
+  <p>The word “steady” stands in place of the arrow when there is no clear change or too few cases.</p>
+
+  <h2>The parts of the front page</h2>
+  <ul>
+    <li><b>The main picture</b> shows whichever of four diseases is on the highest level: flu, covid, RSV or colds.</li>
+    <li><b>Also around now:</b> norovirus, Lyme disease, tick-borne encephalitis, vole fever or whooping cough, when there is more of it than usual in the whole country.</li>
+    <li><b>The worst disease of each week</b> shows the same as the main picture, week by week. The diseases are not added up.</li>
+  </ul>
 
   <h2>How many are ill now</h2>
-  <p>“<span class="range">1–3</span> in 20 people” is an estimate. It is worked out like this:</p>
+  <p>An estimate such as “<span class="range">1–3 in 20</span> people” is worked out like this:</p>
   <ol>
-    <li>The assumption is that a person has <span class="range">2–4</span> respiratory infections a year and that one lasts <span class="range">7–10</span> days. That makes <span class="range">14–40</span> days of illness a year.</li>
-    <li>So on an ordinary day about <span class="range">1–2</span> people out of 20 are ill.</li>
-    <li>The estimate rises and falls in step with the visits to health centres for colds and flu. If there are one and a half times as many visits as on average over the past year, the estimate is <span class="range">1–3</span>.</li>
+    <li>An adult has <span class="range">2–4</span> respiratory infections a year on average, and one lasts <span class="range">7–10</span> days (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7112468/">Heikkinen and Järvinen, the medical journal Lancet, 2003</a>). Children have more.</li>
+    <li>So usually about <span class="range">1–2</span> people out of 20 are ill.</li>
+    <li>The estimate rises and falls in step with the visits to health centres for colds and flu.</li>
   </ol>
   <p>The filled people in the row are the smaller number of the estimate. With the outlined ones counted in, you get the larger number.</p>
+  <p><b>Most common in quick tests:</b> the tests of ArcDia, a Finnish company, are done on patients at clinics and in hospitals. The share of positive tests is an estimate, because <a href="https://www.arcdia.com/maricloud">the company’s chart</a> has no numbers. “Others” are other respiratory viruses, such as adenovirus, metapneumovirus and parainfluenza.</p>
+
+  <h2>Areas</h2>
+  <p>The figure of an area is also compared with the earlier weeks of the whole country. It is corrected first, so that an area does not look worse than others just because many people are tested there.</p>
+  <p>Only eight areas have a covid figure of their own, each from one city: Helsinki, Joensuu, Kuopio, Oulu, Rovaniemi, Tampere, Turku and Vaasa. Elsewhere you see the figure for the whole country, which THL works out from these cities, with “all Finland” under the name of the disease. It can also decide the area’s main picture.</p>
 
   <h2>Where the figures come from</h2>
   <ul>
-    <li><b>Flu, RSV and “Also around now”:</b> cases confirmed in a laboratory and reported to THL.</li>
-    <li><b>Covid:</b> the amount of virus in wastewater, because few people are tested for covid any more. The samples come from eight cities: Helsinki, Joensuu, Kuopio, Oulu, Rovaniemi, Tampere, Turku and Vaasa. THL works out the figure for the whole country from them.</li>
-    <li><b>Colds:</b> visits to public health centres for a cold or another upper respiratory infection. Diagnosed flu and covid are not included. The Christmas weeks 52, 53 and 1 are left out, because the centres are closed on the holidays.</li>
+    <li><b>Flu, RSV and “Also around now”:</b> cases confirmed in a laboratory, from THL’s <a href="https://sampo.thl.fi/pivot/prod/en/ttr/casesweek/fact_ttr_casesweek">Infectious Diseases Register</a>.</li>
+    <li><b>Covid:</b> <a href="https://www.thl.fi/episeuranta/jatevesi/wastewater_weekly_report.html">the amount of virus in wastewater</a>, because few people are tested for covid any more. The figures have been <a href="https://github.com/turvanen/jatevedet">collected into tables</a> from THL’s weekly reports. The comparison starts in 2025, because the way of measuring changed at the turn of the year.</li>
+    <li><b>Colds:</b> <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">visits for colds to public health centres</a> (in Finnish), counting only centres with comparable figures. The comparison starts in 2023. Weeks 52–1 are left out because of the Christmas holidays.</li>
   </ul>
-
-  <h2>Areas</h2>
-  <p>The figure of an area is compared with earlier weeks in the whole country. First the figure is corrected, because areas test in different ways. If an area usually finds twice as much of a disease per person as the whole country does, its figure is halved. This does not remove every difference.</p>
-  <p>Only eight areas have a covid figure of their own, each from one city. Elsewhere you see the figure for the whole country, with “all Finland” under the name of the disease. It can also decide the area’s main picture.</p>
 
   <h2>Which weeks the figures cover</h2>
   <ul>
-    <li>The number of cases and visits is from the latest full week whose results have had time to come in.</li>
-    <li>The level and the arrow rest on the average of the two latest weeks, and for covid on the two latest wastewater samples.</li>
-    <li>The comparison starts in 2018, for colds in 2023 and for covid in 2025.</li>
-    <li>The earlier covid years are not included, because the way of measuring wastewater changed at the end of 2024. The old figures cannot be compared directly with the new ones.</li>
-    <li>Covid’s period is therefore short. Covid gets a thunderstorm only when its figure is the highest of that period.</li>
-    <li>For flu, RSV, norovirus and whooping cough, the time of the covid restrictions, <span class="range">2020–2022</span>, is left out.</li>
-    <li>A level falls only when the figure is clearly below its limit. This keeps the picture from changing back and forth.</li>
+    <li>The numbers of cases and visits are from the latest full week.</li>
+    <li>The level, the arrow and the estimate of people ill are based on the average of the two latest weeks, for covid on the two latest rounds of samples.</li>
+    <li>For flu, RSV, norovirus and whooping cough, the time of the covid restrictions, <span class="range">2020–2022</span>, is left out of the comparison.</li>
   </ul>
 
   <h2>What helps</h2>
-  <p>When you tap the picture of a disease, you see advice. It was chosen on the basis of research evidence, and it may differ from THL’s. The evidence is not equally strong for all of it. The links lead to the same advice, for example from THL, Duodecim (a Finnish medical publisher) or the EU’s disease agency ECDC.</p>
-  <p>For flu and covid the site gives two pieces of advice on masks. If you have symptoms and must be among others, a mask protects them. If you want to protect yourself in a crowd, wear an FFP2 mask, which is a close-fitting respirator. <a href="https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures">ECDC recommends</a> one, or at least an ordinary mask, to older people and people with health conditions, for example in shops and on public transport, when a lot of virus is going around.</p>
-  <p>A respirator protects its wearer clearly better than an ordinary surgical mask. A surgical mask also protects its wearer, but it protects others even better. This is what <a href="https://urn.fi/URN:ISBN:978-952-287-974-5">a research report on how Finland handled the covid pandemic</a> says (Finnish Government’s publication series, 2026, in Finnish). According to the report, randomised trials made during the pandemic also support the benefit of masks in the population. The closer a mask fits the face, the more it helps.</p>
+  <p>When you tap the picture of a disease, you see advice. It was chosen on the basis of research evidence, and it may differ from THL’s. The evidence is not equally strong for all of it.</p>
+  <p>If you have symptoms and must be among others, a mask protects them. If you want to protect yourself in a crowd, wear an FFP2 mask, which is a close-fitting respirator. <a href="https://www.ecdc.europa.eu/en/seasonal-influenza/prevention-and-control/personal-protective-measures">The EU’s disease agency ECDC recommends</a> one, or at least an ordinary mask, to older people and people with health conditions, for example in shops and on public transport, when a lot of virus is going around.</p>
+  <p>An ordinary surgical mask also protects its wearer, but a respirator is clearly better. This is what <a href="https://urn.fi/URN:ISBN:978-952-287-974-5">a research report on how Finland handled the covid pandemic</a> says (Finnish Government’s publication series, 2026, in Finnish). According to the report, randomised trials during the pandemic also support the benefit of masks in the population.</p>
   <p>This is general information and does not replace a doctor’s advice.</p>
 
-  <h2>What to keep in mind</h2>
+  <h2>Licences</h2>
   <ul>
-    <li>The figures do not show everyone who is ill. Many people never take a test or see a doctor.</li>
-    <li>In small areas the figures jump. A few cases are therefore not enough for a high level.</li>
-    <li>Fog does not mean that there is no disease. It has just not been measured well enough.</li>
-  </ul>
-
-  <h2>Sources and licences</h2>
-  <ul>
-    <li>Flu, RSV and “Also around now”: THL, <a href="https://sampo.thl.fi/pivot/prod/en/ttr/casesweek/fact_ttr_casesweek">Infectious Diseases Register</a></li>
-    <li>Colds and the estimate of people ill: THL, <a href="https://sampo.thl.fi/pivot/prod/fi/avopika/pikarap04/fact_ahil_pikarap04">visits to health centres, called Avohilmo</a> (in Finnish). Health centres whose figures cannot be compared with those of a year earlier are left out.</li>
-    <li>Covid: THL, <a href="https://www.thl.fi/episeuranta/jatevesi/wastewater_weekly_report.html">wastewater monitoring of respiratory viruses</a>, read from <a href="https://github.com/turvanen/jatevedet">THL’s tables collected on GitHub</a></li>
-    <li>Quick tests: ArcDia International, <a href="https://www.arcdia.com/maricloud">mariCloud</a></li>
     <li>Boundaries on the map: Statistics Finland, wellbeing services counties 2026, simplified</li>
-    <li>Weather symbols: Yr weather symbols © 2015 by Yr/NRK, <a href="https://github.com/nrkno/yr-weather-symbols">original files</a>. The symbols have not been changed.</li>
-    <li>Typeface: Albert Sans, <a href="fonts/albert-sans-LICENSE.txt">SIL Open Font License 1.1</a></li>
+    <li>Weather symbols: <a href="https://github.com/nrkno/yr-weather-symbols">Yr weather symbols</a> © 2015 by Yr/NRK, unchanged</li>
+    <li>Typeface: Albert Sans, <a href="fonts/albert-sans-LICENSE.txt">licence</a></li>
   </ul>
   <p>The data of THL and Statistics Finland and the weather symbols are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The levels, arrows and estimates were worked out by Disease Weather, not by THL.</p>
 
   <h2>Privacy</h2>
-  <p>The site uses no cookies and does not track visitors. The area and language you choose are kept in your own browser. The area also shows in the address of the page, so anyone you send the link to sees the same area. The server (GitHub) may record the IP address of your device and the address of the page, and so the area, as is usual on the web.</p>
+  <p>The site uses no cookies and does not track visitors. The area and language you choose are kept in your own browser. The area also shows in the address of the page, so anyone you send the link to sees it. The server is run by GitHub, an American company. It stores the IP address of your device and perhaps also the area you have chosen.</p>
 </article>
 
 </main>
