@@ -1706,8 +1706,8 @@ class Page(unittest.TestCase):
                         self.assertIn(since % year, self.about(view, language).lower())
 
     def test_about_page_calls_the_parts_as_the_front_page_does(self):
-        picked = """one => [...['season', 'weeks', 'quick', 'whole', 'other', 'quickNote'].map(name => Tautisaa.words[one][name]),
-                           Tautisaa.words[one].against('')]"""
+        picked = """one => [...['season', 'weeks', 'quick', 'whole', 'other'].map(name => Tautisaa.words[one][name]),
+                           Tautisaa.words[one].quickNote(true), Tautisaa.words[one].against('')]"""
         with self.open(page="tietoa.html") as view:
             for language, quoted in (("fi", "\u201d%s\u201d"), ("en", "\u201c%s\u201d")):
                 *parts, whole, other, note, compared = map(plain, view.evaluate(picked, language))
@@ -1715,7 +1715,7 @@ class Page(unittest.TestCase):
                 for part in parts:
                     with self.subTest(language, part=part):
                         self.assertIn(part, bold)
-                for words in (quoted % whole, quoted % other, note.split(",")[0], compared.lstrip(". ")):
+                for words in (quoted % whole, quoted % other, note, compared.lstrip(". ")):
                     with self.subTest(language, words=words):
                         self.assertIn(words.lower(), self.about(view, language).lower())
 
