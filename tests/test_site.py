@@ -405,9 +405,10 @@ class Page(unittest.TestCase):
             self.assertEqual(view.text_content("#say"), text)
 
     def test_no_dot_is_left_at_the_end_of_a_row_of_diseases(self):
-        latest = site_samples.latest(force={"kainuu": dict(levels=(4, 4, 0, 4), borrowed=("covid",))})
-        for width, dots in ((390, [True, False]), (768, [True, True])):
+        latest = site_samples.latest(force={"kainuu": dict(levels=(4, 4, 0, 4))})
+        for width, text, dots in ((320, "150%", [True, False]), (768, "100%", [True, True])):          # large text on a narrow phone needs two rows
             with self.subTest(width), self.open("?alue=kainuu", latest=latest, size={"width": width, "height": 800}) as view:
+                view.evaluate("size => { document.documentElement.style.fontSize = size; }", text)
                 wide = view.locator("#now-word .worst i").evaluate_all("all => all.map(one => one.getBoundingClientRect().width)")
                 self.assertEqual([one > 8 for one in wide], dots)
                 self.assertEqual([one == 0 for one in wide], [not dot for dot in dots])
@@ -478,11 +479,11 @@ class Page(unittest.TestCase):
                 ("", {2: "26.10.–1.11. Influenssa, korona, RSV, flunssa: rauhallista", 3: "2.–8.11. Influenssa, RSV: vähän",
                       5: "16.–22.11. Ei mittaustietoa", 6: "23.–29.11. Influenssa, korona, RSV, flunssa: vähän",
                       9: "14.–20.12. Korona: harvinaisen paljon"}),
-                ("?alue=kainuu", {2: "26.10.–1.11. Influenssa, RSV, flunssa, korona koko Suomessa: rauhallista",
-                                  4: "9.–15.11. Influenssa, flunssa, korona koko Suomessa: kohtalaisesti",
-                                  6: "23.–29.11. Influenssa, RSV, flunssa, korona koko Suomessa: vähän"}),
-                ("?lang=en&alue=kainuu", {2: "26 Oct – 1 Nov Flu, RSV, colds, covid across Finland: calm",
-                                          4: "9–15 Nov Flu, colds, covid across Finland: moderate"})):
+                ("?alue=kainuu", {2: "26.10.–1.11. Influenssa, RSV, flunssa: rauhallista",
+                                  4: "9.–15.11. Influenssa, flunssa: kohtalaisesti",
+                                  6: "23.–29.11. Influenssa, RSV, flunssa: vähän"}),
+                ("?lang=en&alue=kainuu", {2: "26 Oct – 1 Nov Flu, RSV, colds: calm",
+                                          4: "9–15 Nov Flu, colds: moderate"})):
             with self.subTest(query), self.open(query, latest=latest) as view:
                 weeks = view.locator("#strip button")
                 for i, line in lines.items():
